@@ -1,6 +1,7 @@
-# Build script for Dual Wi-Fi Acceleration v2.2
+# Build script for Dual Wi-Fi Acceleration v2.3
 # Created by Zico Risky Alfiansyah
 param(
+    [string]$Version = "2.3",
     [string]$Keystore = "$PSScriptRoot\dualwifi.jks",
     [string]$KeyPass = "android123"
 )
@@ -15,7 +16,7 @@ $sdk = "$env:LOCALAPPDATA\Android\Sdk"
 if (-not (Test-Path $sdk)) { throw "Android SDK not found at $sdk" }
 $bt = (Get-ChildItem "$sdk\build-tools" | Sort-Object Name -Descending | Select-Object -First 1).FullName
 $jar = (Get-ChildItem "$sdk\platforms\android-*\android.jar" | Sort-Object FullName -Descending | Select-Object -First 1).FullName
-Write-Host "Using Build-Tools: $bt | Platform: $jar"
+Write-Host "Building Dual Wi-Fi v$Version | Build-Tools: $bt"
 
 # 1. Compile wpactrl.dex
 $wpaClasses = "$build\wpa_classes"
@@ -69,12 +70,15 @@ if (-not (Test-Path $Keystore)) {
     & keytool -genkey -v -keystore $Keystore -alias dualwifi -keyalg RSA -keysize 2048 -validity 10000 -storepass $KeyPass -keypass $KeyPass -dname "CN=Zico Risky Alfiansyah, OU=OpenSource, O=DualWiFi, C=ID"
 }
 
-$finalApk = "$dist\DualWiFi-v2.2.apk"
+# Clean old dist releases
+Get-ChildItem $dist -File -ErrorAction SilentlyContinue | Remove-Item -Force
+
+$finalApk = "$dist\DualWiFi-v$Version.apk"
 & "$bt\apksigner.bat" sign --ks $Keystore --ks-pass "pass:$KeyPass" --key-pass "pass:$KeyPass" --out $finalApk $aligned
 if ($LASTEXITCODE -ne 0) { throw "apksigner failed" }
 Copy-Item $finalApk "$build\DualWiFi.apk" -Force
 
-# 3. Package Flashable Magisk / KernelSU / SukiSU / BakaSU / APatch Module ZIP
+# 3. Package Flashable Magisk / KernelSU / SukiSU / BakaSU / APatch Module ZIP (POSIX forward slashes)
 $stage = "$build\module_stage"
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory -Path "$stage\bin", "$stage\META-INF\com\google\android" -Force | Out-Null
@@ -93,7 +97,7 @@ Write-LF "$proj\dualwifi-ctl.sh" "$stage\bin\dualwifi-ctl.sh"
 Copy-Item "$build\wpactrl.dex" "$stage\bin\wpactrl.dex" -Force
 Copy-Item $finalApk "$stage\DualWiFi.apk" -Force
 
-$modZip = "$dist\DualWiFi-Acceleration-v2.2-Module.zip"
+$modZip = "$dist\DualWiFi-Acceleration-v$Version-Module.zip"
 if (Test-Path $modZip) { Remove-Item $modZip -Force }
 $z = [System.IO.Compression.ZipFile]::Open($modZip, 'Create')
 Get-ChildItem $stage -File -Recurse | ForEach-Object {

@@ -1,7 +1,7 @@
 #!/system/bin/sh
-# Dual Wi-Fi Acceleration Control Engine v2.2
+# Dual Wi-Fi Acceleration Control Engine v2.3
 # Created by Zico Risky Alfiansyah
-# Direct Dual-STA (wlan0 + wlan1) + NAT + CONNMARK 50/50 LB + Custom App Gaming Route + Anti-Putus Failover + Speedtest
+# Direct Dual-STA (wlan0 + wlan1) + Per-App Game (Wi-Fi 2) & Download (Dual 2x) + Global 50/50 LB + Failover + Speedtest
 
 ACTION="$1"
 ARG1="$2"
@@ -13,7 +13,8 @@ MOD=/data/adb/modules/dual_wifi_plato
 WPACTRL="app_process64 / com.antigravity.dualwifi.WpaCtrl"
 WPA_CONF=/data/local/tmp/wpa_wlan1.conf
 SAVED_CONF="$MOD/wlan1_saved.conf"
-APPS_FILE="$MOD/gaming_apps.list"
+GAME_APPS_FILE="$MOD/gaming_apps.list"
+DL_APPS_FILE="$MOD/download_apps.list"
 AUTOBOOT_FILE="$MOD/autoboot.flag"
 MODEFILE=/data/local/tmp/dualwifi_mode.txt
 DHCP_INFO=/data/local/tmp/wlan1_dhcp.info
@@ -73,8 +74,8 @@ is_wpa1_running() {
 }
 
 ensure_default_apps() {
-  if [ ! -f "$APPS_FILE" ]; then
-    cat << 'EOF' > "$APPS_FILE"
+  if [ ! -f "$GAME_APPS_FILE" ]; then
+    cat << 'EOF' > "$GAME_APPS_FILE"
 com.mobile.legends
 com.GoPlayGames.FCM26
 com.tencent.ig
@@ -84,7 +85,17 @@ com.riotgames.league.wildrift
 com.supercell.clashofclans
 com.roblox.client
 EOF
-    chmod 644 "$APPS_FILE"
+    chmod 644 "$GAME_APPS_FILE"
+  fi
+  if [ ! -f "$DL_APPS_FILE" ]; then
+    cat << 'EOF' > "$DL_APPS_FILE"
+com.android.vending
+com.android.chrome
+com.estrongs.android.pop
+org.telegram.messenger
+com.google.android.youtube
+EOF
+    chmod 644 "$DL_APPS_FILE"
   fi
 }
 
@@ -107,7 +118,6 @@ connect_wlan1() {
 
   rm -f "$ERRFILE"
 
-  # Fallback to saved config if SSID omitted (Master Toggle / Auto-Reconnect / Boot)
   if [ -z "$SSID" ] && [ -f "$SAVED_CONF" ]; then
     . "$SAVED_CONF"
   fi
@@ -125,7 +135,6 @@ connect_wlan1() {
     return 1
   fi
 
-  # Save credentials safely for Master Toggle & Auto-Reconnect
   cat << EOF > "$SAVED_CONF"
 SSID='$(sh_escape "$SSID")'
 SEC='$(sh_escape "$SEC")'
@@ -134,7 +143,6 @@ EOF
   chmod 600 "$SAVED_CONF"
   echo "$MODE" > "$MODEFILE"
 
-  # Stop any existing wlan1 wpa_supplicant & udhcpc cleanly
   pkill -f "udhcpc.*wlan1" 2>/dev/null || true
   pkill -f "wpa_wlan1.conf" 2>/dev/null || true
   pkill -f "MultiInternetDaemon" 2>/dev/null || true
@@ -144,7 +152,6 @@ EOF
   ESC_SSID=$(wpa_escape "$SSID")
   ESC_PASS=$(wpa_escape "$PASS")
 
-  # Build wpa_wlan1.conf
   if [ "$SEC" = "open" ] || [ -z "$PASS" ]; then
     cat << EOF > "$WPA_CONF"
 ctrl_interface=$SOCK_DIR
@@ -194,7 +201,6 @@ EOF
   ip link set wlan1 up 2>/dev/null
   nohup "$WPA_BIN" -i wlan1 -D nl80211 -c "$WPA_CONF" >/dev/null 2>&1 </dev/null &
 
-  # Wait for control socket (up to 4s)
   for _i in 1 2 3 4 5 6 7 8; do
     [ -S "$SOCK" ] && break
     sleep 0.5
@@ -208,7 +214,6 @@ EOF
 
   wpa1_cmd "ENABLE_NETWORK 0" "SELECT_NETWORK 0" "RECONNECT" >/dev/null 2>&1
 
-  # Wait for LOWER_UP (up to 12s)
   ASSOC=0
   for _i in 1 2 3 4 5 6 7 8 9 10 11 12; do
     if ip link show wlan1 2>/dev/null | grep -q "LOWER_UP"; then
@@ -224,7 +229,6 @@ EOF
     return 1
   fi
 
-  # DHCP script with exact kernel on-link subnet route into table 1066
   cat << 'EOF' > /data/local/tmp/udhcpc_wlan1.sh
 #!/system/bin/sh
 case "$1" in
@@ -244,7 +248,6 @@ case "$1" in
 esac
 EOF
   chmod 755 /data/local/tmp/udhcpc_wlan1.sh
-  # Single udhcpc: acquires lease synchronously then backgrounds itself for auto-renewal (never -R)
   "$BB" udhcpc -i wlan1 -b -t 6 -s /data/local/tmp/udhcpc_wlan1.sh >/dev/null 2>&1
 
   W1_IP=$(get_iface_ip wlan1)
@@ -281,7 +284,23 @@ route_clear() {
   iptables -t mangle -D OUTPUT -j DW_LB 2>/dev/null || true
   iptables -t mangle -F DW_LB 2>/dev/null || true
   iptables -t mangle -X DW_LB 2>/dev/null || true
+  iptables -t mangle -F DW_LB_MARK 2>/dev/null || true
+  iptables -t mangle -X DW_LB_MARK 2>/dev/null || true
   iptables -t nat -D POSTROUTING -o wlan1 -j MASQUERADE 2>/dev/null || true
+}
+
+setup_lb_chain_header() {
+  iptables -t mangle -N DW_LB_MARK 2>/dev/null || iptables -t mangle -F DW_LB_MARK
+  iptables -t mangle -A DW_LB_MARK -m conntrack --ctstate NEW -m statistic --mode nth --every 2 --packet 0 -j CONNMARK --or-mark 0x01000000
+  iptables -t mangle -A DW_LB_MARK -m connmark --mark 0x01000000/0x01000000 -j MARK --or-mark 0x01000000
+
+  iptables -t mangle -N DW_LB 2>/dev/null || iptables -t mangle -F DW_LB
+  iptables -t mangle -A DW_LB -d 127.0.0.0/8 -j RETURN
+  iptables -t mangle -A DW_LB -d 10.0.0.0/8 -j RETURN
+  iptables -t mangle -A DW_LB -d 172.16.0.0/12 -j RETURN
+  iptables -t mangle -A DW_LB -d 192.168.0.0/16 -j RETURN
+  iptables -t mangle -A DW_LB -d 169.254.0.0/16 -j RETURN
+  iptables -t mangle -A DW_LB -d 224.0.0.0/4 -j RETURN
 }
 
 route_apply() {
@@ -297,7 +316,6 @@ route_apply() {
     return 0
   fi
 
-  # NAT MASQUERADE on wlan1 so UID-routed, LB, and failover packets rewrite src IP cleanly
   iptables -t nat -C POSTROUTING -o wlan1 -j MASQUERADE 2>/dev/null || \
     iptables -t nat -A POSTROUTING -o wlan1 -j MASQUERADE 2>/dev/null
 
@@ -306,30 +324,46 @@ route_apply() {
 
   case "$MODE" in
     gaming)
-      COUNT=0
+      G_COUNT=0
+      GAME_UIDS=" "
       while IFS= read -r pkg; do
         [ -z "$pkg" ] && continue
         UID_VAL=$(stat -c %u "/data/user/0/$pkg" 2>/dev/null)
         if [ -n "$UID_VAL" ]; then
-          ip rule add pref 10500 uidrange "${UID_VAL}-${UID_VAL}" lookup 1066 2>/dev/null && COUNT=$((COUNT + 1))
+          ip rule add pref 10500 uidrange "${UID_VAL}-${UID_VAL}" lookup 1066 2>/dev/null && G_COUNT=$((G_COUNT + 1))
+          GAME_UIDS="${GAME_UIDS}${UID_VAL} "
         fi
-      done < "$APPS_FILE"
-      echo "Applied gaming dedicated ($COUNT apps -> wlan1 + failover)"
+      done < "$GAME_APPS_FILE"
+
+      # Per-App Download -> Dual Wi-Fi 2x (50/50 CONNMARK) simultaneously with Gaming!
+      DL_COUNT=0
+      setup_lb_chain_header
+      while IFS= read -r pkg; do
+        [ -z "$pkg" ] && continue
+        UID_VAL=$(stat -c %u "/data/user/0/$pkg" 2>/dev/null)
+        if [ -n "$UID_VAL" ]; then
+          case "$GAME_UIDS" in
+            *" $UID_VAL "*) continue ;;
+          esac
+          iptables -t mangle -A DW_LB -m owner --uid-owner "$UID_VAL" -j DW_LB_MARK 2>/dev/null && DL_COUNT=$((DL_COUNT + 1))
+        fi
+      done < "$DL_APPS_FILE"
+
+      if [ "$DL_COUNT" -gt 0 ]; then
+        iptables -t mangle -A OUTPUT -j DW_LB
+        ip rule add pref 10501 fwmark 0x01000000/0x01000000 lookup 1066 2>/dev/null
+      else
+        iptables -t mangle -F DW_LB 2>/dev/null; iptables -t mangle -X DW_LB 2>/dev/null
+        iptables -t mangle -F DW_LB_MARK 2>/dev/null; iptables -t mangle -X DW_LB_MARK 2>/dev/null
+      fi
+      echo "Applied smart dual ($G_COUNT game -> wlan1, $DL_COUNT download -> 2x dual + failover)"
       ;;
     ecmp)
-      # Per-connection 50/50 load balancing via CONNMARK + xt_statistic (bit 24 = 0x01000000, unused by netd)
-      iptables -t mangle -N DW_LB 2>/dev/null || iptables -t mangle -F DW_LB
-      iptables -t mangle -A DW_LB -d 127.0.0.0/8 -j RETURN
-      iptables -t mangle -A DW_LB -d 10.0.0.0/8 -j RETURN
-      iptables -t mangle -A DW_LB -d 172.16.0.0/12 -j RETURN
-      iptables -t mangle -A DW_LB -d 192.168.0.0/16 -j RETURN
-      iptables -t mangle -A DW_LB -d 169.254.0.0/16 -j RETURN
-      iptables -t mangle -A DW_LB -d 224.0.0.0/4 -j RETURN
-      iptables -t mangle -A DW_LB -m conntrack --ctstate NEW -m statistic --mode nth --every 2 --packet 0 -j CONNMARK --or-mark 0x01000000
-      iptables -t mangle -A DW_LB -m connmark --mark 0x01000000/0x01000000 -j MARK --or-mark 0x01000000
+      setup_lb_chain_header
+      iptables -t mangle -A DW_LB -j DW_LB_MARK
       iptables -t mangle -A OUTPUT -j DW_LB
       ip rule add pref 10501 fwmark 0x01000000/0x01000000 lookup 1066 2>/dev/null
-      echo "Applied CONNMARK 50/50 Load Balance (wlan0 + wlan1)"
+      echo "Applied global CONNMARK 50/50 Load Balance (all apps -> wlan0 + wlan1)"
       ;;
     failover)
       echo "Applied Anti-Putus Failover (pref 31500 -> wlan1)"
@@ -376,12 +410,15 @@ get_wifi_info_json() {
   fi
 
   RULES=$(ip rule show 2>/dev/null)
-  ACTIVE_ROUTE="none"
   GAMING_COUNT=$(echo "$RULES" | grep -c "^10500:" 2>/dev/null || echo 0)
-  if [ "$GAMING_COUNT" -gt 0 ] 2>/dev/null; then
-    ACTIVE_ROUTE="gaming"
-  elif echo "$RULES" | grep -q "^10501:"; then
+  DL_COUNT=$(iptables -t mangle -S DW_LB 2>/dev/null | grep -c "uid-owner" 2>/dev/null || echo 0)
+  GLOBAL_LB=$(iptables -t mangle -S DW_LB 2>/dev/null | grep -c "^-A DW_LB -j DW_LB_MARK" 2>/dev/null || echo 0)
+
+  ACTIVE_ROUTE="none"
+  if [ "$GLOBAL_LB" -gt 0 ] 2>/dev/null; then
     ACTIVE_ROUTE="ecmp"
+  elif [ "$GAMING_COUNT" -gt 0 ] 2>/dev/null || [ "$DL_COUNT" -gt 0 ] 2>/dev/null; then
+    ACTIVE_ROUTE="gaming"
   elif echo "$RULES" | grep -q "^31500:"; then
     ACTIVE_ROUTE="failover"
   fi
@@ -398,23 +435,18 @@ get_wifi_info_json() {
   SAVED_MODE=$(cat "$MODEFILE" 2>/dev/null)
   [ -z "$SAVED_MODE" ] && SAVED_MODE="gaming"
 
-  LAST_EVT="Siap diaktifkan — pilih Wi-Fi ke-2"
-  if [ -f "$ERRFILE" ]; then
-    LAST_EVT=$(cat "$ERRFILE" 2>/dev/null)
-  elif [ -n "$W1_IP" ]; then
-    LAST_EVT="DUAL WI-FI AKTIF! wlan0 + wlan1 ($W1_SSID) tersambung bersamaan"
-  elif [ "$D_RUN" = "true" ]; then
-    LAST_EVT="Menghubungkan wlan1 ke $W1_SSID..."
-  fi
+  ERR_TEXT=""
+  [ -f "$ERRFILE" ] && ERR_TEXT=$(cat "$ERRFILE" 2>/dev/null)
 
-  printf '{"version":"2.2","multiMode":2,"daemonRunning":%s,"savedMode":"%s","activeRoute":"%s","gamingCount":%s,"savedSsid":"%s","autoboot":%s,"lastEvent":"%s","wlan0":{"up":"%s","ip":"%s","ssid":"%s","freq":"%s","band":"%s","rssi":"%s","speed":"%s","rx":%s,"tx":%s},"wlan1":{"up":"%s","ip":"%s","ssid":"%s","freq":"%s","band":"%s","rssi":"%s","speed":"%s","rx":%s,"tx":%s}}\n' \
+  printf '{"version":"2.3","multiMode":2,"daemonRunning":%s,"savedMode":"%s","activeRoute":"%s","gamingCount":%s,"downloadCount":%s,"savedSsid":"%s","autoboot":%s,"errorText":"%s","wlan0":{"up":"%s","ip":"%s","ssid":"%s","freq":"%s","band":"%s","rssi":"%s","speed":"%s","rx":%s,"tx":%s},"wlan1":{"up":"%s","ip":"%s","ssid":"%s","freq":"%s","band":"%s","rssi":"%s","speed":"%s","rx":%s,"tx":%s}}\n' \
     "$D_RUN" \
     "$(json_escape "$SAVED_MODE")" \
     "$ACTIVE_ROUTE" \
     "$GAMING_COUNT" \
+    "$DL_COUNT" \
     "$(json_escape "$SAVED_SSID")" \
     "$AUTOBOOT" \
-    "$(json_escape "$LAST_EVT")" \
+    "$(json_escape "$ERR_TEXT")" \
     "$(json_escape "$W0_UP")" \
     "$(json_escape "$W0_IP")" \
     "$(json_escape "$W0_SSID")" \
@@ -465,7 +497,6 @@ measure_iface_ping() {
   IFACE="$1"
   MS=$(ping -I "$IFACE" -c 2 -i 0.3 -W 2 1.1.1.1 2>/dev/null | awk -F'/' '/rtt|round-trip/{printf "%.1f", $5}')
   if [ -z "$MS" ]; then
-    # Fallback to real TCP handshake RTT if hotspot/router/ISP blocks ICMP
     TC=$(curl -s --interface "$IFACE" --max-time 3 -w "%{time_connect}" -o /dev/null http://1.1.1.1 2>/dev/null)
     if [ -n "$TC" ] && [ "$TC" != "0.000000" ] && [ "$TC" != "0.000" ]; then
       MS=$(awk -v t="$TC" 'BEGIN{if (t > 0) printf "%.1f", t*1000}')
@@ -519,8 +550,17 @@ speedtest_json() {
   printf '{"wlan0Mbps":"%s","wlan1Mbps":"%s","combinedMbps":"%s"}\n' "$S0" "$S1" "$SB"
 }
 
+resolve_app_file() {
+  if [ "$1" = "download" ] || [ "$1" = "dl" ]; then
+    echo "$DL_APPS_FILE"
+  else
+    echo "$GAME_APPS_FILE"
+  fi
+}
+
 apps_get_json() {
   ensure_default_apps
+  TARGET=$(resolve_app_file "$1")
   printf '['
   FIRST=1
   while IFS= read -r pkg; do
@@ -528,14 +568,22 @@ apps_get_json() {
     if [ "$FIRST" -eq 0 ]; then printf ','; fi
     FIRST=0
     printf '"%s"' "$(json_escape "$pkg")"
-  done < "$APPS_FILE"
+  done < "$TARGET"
   printf ']\n'
 }
 
 apps_set() {
-  # Receives comma-separated package names
-  printf '%s\n' "$1" | tr ',' '\n' | sed '/^$/d' | sort -u > "$APPS_FILE"
-  chmod 644 "$APPS_FILE"
+  ensure_default_apps
+  TYPE="$1"
+  CSV="$2"
+  # Backwards compatibility if called as apps-set "<csv>"
+  if [ "$TYPE" != "game" ] && [ "$TYPE" != "download" ] && [ "$TYPE" != "dl" ]; then
+    CSV="$TYPE"
+    TYPE="game"
+  fi
+  TARGET=$(resolve_app_file "$TYPE")
+  printf '%s\n' "$CSV" | tr ',' '\n' | sed '/^$/d' | sort -u > "$TARGET"
+  chmod 644 "$TARGET"
   CUR_MODE=$(cat "$MODEFILE" 2>/dev/null)
   if [ "$CUR_MODE" = "gaming" ] && [ -n "$(get_iface_ip wlan1)" ]; then
     route_apply gaming >/dev/null 2>&1
@@ -564,8 +612,8 @@ case "$ACTION" in
     ;;
   ping) ping_both_json ;;
   speedtest) speedtest_json ;;
-  apps-get) apps_get_json ;;
-  apps-set) apps_set "$ARG1" ;;
+  apps-get) apps_get_json "$ARG1" ;;
+  apps-set) apps_set "$ARG1" "$ARG2" ;;
   autoboot) set_autoboot "$ARG1" ;;
-  *) echo "Usage: dualwifi-ctl.sh status|scan|connect|start|stop|route|ping|speedtest|apps-get|apps-set|autoboot" ;;
+  *) echo "Usage: dualwifi-ctl.sh status|scan|connect|start|stop|route|ping|speedtest|apps-get [game|download]|apps-set [game|download] <csv>|autoboot" ;;
 esac

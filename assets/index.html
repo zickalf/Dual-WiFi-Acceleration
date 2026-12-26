@@ -7,294 +7,381 @@
 <style>
   :root {
     --bg: #000000;
-    --card: #101218;
-    --card-border: #1e2330;
-    --accent: #0a84ff;
-    --accent2: #30d158;
+    --card: #0e1117;
+    --card2: #141923;
+    --border: rgba(255,255,255,0.08);
+    --blue: #0a84ff;
+    --cyan: #5ac8fa;
+    --green: #30d158;
     --purple: #bf5af2;
-    --warn: #ff9f0a;
+    --amber: #ff9f0a;
     --text: #f5f7fa;
-    --muted: #8e96a8;
+    --muted: #8b94a8;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
-    margin: 0; padding: 18px 16px 36px;
+    margin: 0; padding: 12px 13px 26px;
     background: var(--bg); color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "MiSans", "Roboto", sans-serif;
   }
-  .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-  .title { font-size: 24px; font-weight: 700; letter-spacing: -0.4px; }
-  .subtitle { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* Compact Modern Top Bar */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px; gap: 8px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+  .title { font-size: 20px; font-weight: 800; letter-spacing: -0.4px; }
+  .ver {
+    font-size: 10px; font-weight: 700; color: var(--cyan);
+    background: rgba(10,132,255,0.14); border: 1px solid rgba(10,132,255,0.3);
+    padding: 1px 6px; border-radius: 6px;
+  }
+  .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .chip-btn {
+    font-size: 11px; font-weight: 700; padding: 5px 9px; border-radius: 999px;
+    background: #141923; color: #d8e1f0; border: 1px solid var(--border);
+    cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .chip-btn:active { opacity: 0.75; }
+  .chip-btn.lang { color: var(--cyan); border-color: rgba(90,200,250,0.35); background: rgba(10,132,255,0.1); }
   .pill {
-    font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
-    background: rgba(10,132,255,0.16); color: #5ac8fa; border: 1px solid rgba(10,132,255,0.35);
+    font-size: 10px; font-weight: 800; padding: 5px 9px; border-radius: 999px;
+    background: rgba(10,132,255,0.14); color: var(--cyan); border: 1px solid rgba(10,132,255,0.32);
+    letter-spacing: 0.3px;
   }
-  .pill.active { background: rgba(48,209,88,0.18); color: #30d158; border-color: rgba(48,209,88,0.45); }
+  .pill.active { background: rgba(48,209,88,0.16); color: var(--green); border-color: rgba(48,209,88,0.45); }
 
+  /* Compact Bento Cards */
   .card {
-    background: var(--card); border: 1px solid var(--card-border);
-    border-radius: 20px; padding: 15px; margin-bottom: 12px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 12px; margin-bottom: 9px;
   }
-  .hero-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .hero-label { font-size: 16px; font-weight: 600; }
-  .hero-desc { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+  .hero-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .hero-title { font-size: 14px; font-weight: 700; }
+  .hero-sub { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
 
-  .switch { position: relative; width: 52px; height: 30px; flex-shrink: 0; }
+  .switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
   .switch input { opacity: 0; width: 0; height: 0; }
   .slider {
     position: absolute; inset: 0; border-radius: 999px;
-    background: #272c38; transition: 0.25s; cursor: pointer;
+    background: #252b38; transition: 0.22s; cursor: pointer;
   }
   .slider:before {
-    content: ""; position: absolute; width: 24px; height: 24px; left: 3px; top: 3px;
-    border-radius: 50%; background: #fff; transition: 0.25s;
+    content: ""; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px;
+    border-radius: 50%; background: #fff; transition: 0.22s;
   }
-  .switch input:checked + .slider { background: var(--accent2); box-shadow: 0 0 14px rgba(48,209,88,0.35); }
-  .switch input:checked + .slider:before { transform: translateX(22px); }
+  .switch input:checked + .slider { background: var(--green); box-shadow: 0 0 12px rgba(48,209,88,0.35); }
+  .switch input:checked + .slider:before { transform: translateX(20px); }
 
-  .status-banner {
-    margin-top: 11px; padding: 10px 12px; border-radius: 12px;
-    background: #0a0c10; border: 1px solid #1a1f2c;
-    font-size: 12px; color: #b8c2d8; display: flex; align-items: center; gap: 8px;
+  .status-line {
+    margin-top: 8px; padding: 7px 10px; border-radius: 10px;
+    background: #080a0f; border: 1px solid rgba(255,255,255,0.06);
+    font-size: 11px; color: #b8c2d8; display: flex; align-items: center; gap: 7px;
   }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
-  .dot.on { background: var(--accent2); box-shadow: 0 0 8px var(--accent2); }
-  .dot.wait { background: var(--warn); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+  .dot.on { background: var(--green); box-shadow: 0 0 7px var(--green); }
+  .dot.wait { background: var(--amber); }
 
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-  .iface-card {
-    background: var(--card); border: 1px solid var(--card-border);
-    border-radius: 18px; padding: 13px;
+  /* Dual Wi-Fi Side-by-Side */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 9px; }
+  .iface {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 15px; padding: 10px 11px;
   }
-  .iface-card.connected { border-color: rgba(48,209,88,0.45); }
-  .iface-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-  .iface-tag { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
-  .band-badge {
-    font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px;
-    background: rgba(10,132,255,0.18); color: #5ac8fa;
+  .iface.on { border-color: rgba(48,209,88,0.42); background: linear-gradient(180deg, rgba(48,209,88,0.05), var(--card)); }
+  .iface-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .iface-lbl { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+  .band {
+    font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 5px;
+    background: rgba(10,132,255,0.18); color: var(--cyan);
   }
-  .band-badge.b5 { background: rgba(48,209,88,0.18); color: #30d158; }
-  .ssid { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .meta { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+  .band.b5 { background: rgba(48,209,88,0.18); color: var(--green); }
+  .ssid { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta { font-size: 10.5px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
   .meta b { color: var(--text); font-weight: 600; }
-  .live-rate { font-size: 10px; color: #5ac8fa; margin-top: 4px; font-weight: 600; }
+  .rate { font-size: 10px; color: var(--cyan); margin-top: 3px; font-weight: 600; }
 
-  .section-title {
-    font-size: 11px; font-weight: 700; color: var(--muted);
-    text-transform: uppercase; letter-spacing: 0.8px;
-    margin: 2px 2px 10px; display: flex; justify-content: space-between; align-items: center;
+  .sec-hdr {
+    font-size: 10.5px; font-weight: 800; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.7px;
+    margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;
   }
 
-  .mode-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-  .mode-btn {
-    background: #0b0d12; border: 1px solid #1f2432; border-radius: 14px;
-    padding: 10px 6px; text-align: center; cursor: pointer; transition: 0.2s;
+  /* Segmented Mode Picker */
+  .seg3 {
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px;
+    background: #080a0f; padding: 4px; border-radius: 12px; border: 1px solid var(--border);
   }
-  .mode-btn.selected {
-    background: rgba(10,132,255,0.16); border-color: var(--accent);
-    box-shadow: 0 0 14px rgba(10,132,255,0.2);
+  .seg-btn {
+    padding: 8px 4px; border-radius: 9px; text-align: center; cursor: pointer; transition: 0.18s;
   }
-  .mode-name { font-size: 12px; font-weight: 700; color: var(--text); }
-  .mode-sub { font-size: 10px; color: var(--muted); margin-top: 3px; }
+  .seg-btn.sel {
+    background: rgba(10,132,255,0.2); border: 1px solid rgba(10,132,255,0.55);
+  }
+  .seg-t { font-size: 11.5px; font-weight: 700; color: var(--text); }
+  .seg-s { font-size: 9.5px; color: var(--muted); margin-top: 2px; }
 
-  .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+  /* Per-App Game & Download Dual Cards */
+  .profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 8px; }
+  .prof-card {
+    background: #0a0d13; border: 1px solid var(--border); border-radius: 12px;
+    padding: 9px 10px; cursor: pointer; transition: 0.15s;
+  }
+  .prof-card:active { opacity: 0.78; }
+  .prof-card.game { border-color: rgba(48,209,88,0.35); background: rgba(48,209,88,0.06); }
+  .prof-card.dl { border-color: rgba(191,90,242,0.38); background: rgba(191,90,242,0.07); }
+  .prof-top { display: flex; align-items: center; justify-content: space-between; }
+  .prof-title { font-size: 11.5px; font-weight: 700; }
+  .prof-cnt {
+    font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px;
+    background: rgba(255,255,255,0.1); color: #fff;
+  }
+  .prof-card.game .prof-cnt { background: rgba(48,209,88,0.22); color: var(--green); }
+  .prof-card.dl .prof-cnt { background: rgba(191,90,242,0.22); color: #d896ff; }
+  .prof-sub { font-size: 10px; color: var(--muted); margin-top: 3px; }
+
+  /* Compact Diagnostics (Ping + Speedtest) */
+  .speed-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+  .sp-box {
+    background: #080a0f; border: 1px solid var(--border); border-radius: 10px;
+    padding: 7px 6px; text-align: center;
+  }
+  .sp-box.dual { border-color: rgba(48,209,88,0.4); background: rgba(48,209,88,0.06); }
+  .sp-k { font-size: 9.5px; color: var(--muted); font-weight: 700; }
+  .sp-v { font-size: 14px; font-weight: 800; margin-top: 2px; }
+  .sp-box.dual .sp-v { color: var(--green); }
+
+  .btn-row { display: flex; gap: 7px; }
   .btn {
-    flex: 1; padding: 10px 10px; border-radius: 12px; border: none;
-    font-size: 12px; font-weight: 600; cursor: pointer;
-    background: var(--accent); color: #fff;
+    flex: 1; padding: 9px 10px; border-radius: 11px; border: none;
+    font-size: 12px; font-weight: 700; cursor: pointer;
+    background: var(--blue); color: #fff;
   }
-  .btn.sec { background: #191e29; color: #dbe4f3; border: 1px solid #283044; }
-  .btn.green { background: rgba(48,209,88,0.18); color: #30d158; border: 1px solid rgba(48,209,88,0.4); }
-  .btn:active { opacity: 0.8; }
+  .btn.sec { background: #161b26; color: #dbe4f3; border: 1px solid var(--border); }
+  .btn:active { opacity: 0.78; }
+  .btn:disabled { opacity: 0.55; }
 
-  .speed-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px; }
-  .speed-box {
-    background: #0a0c11; border: 1px solid #1a1f2c; border-radius: 12px;
-    padding: 10px 8px; text-align: center;
+  /* Scan & Auto-boot */
+  .ap-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .ap-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 10px; border-radius: 11px; background: #080a0f;
+    border: 1px solid var(--border); cursor: pointer;
   }
-  .speed-box.dual { border-color: rgba(48,209,88,0.45); background: rgba(48,209,88,0.06); }
-  .sp-lbl { font-size: 10px; color: var(--muted); font-weight: 600; }
-  .sp-val { font-size: 16px; font-weight: 700; margin-top: 3px; color: var(--text); }
-  .speed-box.dual .sp-val { color: #30d158; }
+  .ap-item.compat { border-color: rgba(48,209,88,0.42); background: rgba(48,209,88,0.06); }
+  .ap-left { min-width: 0; flex: 1; padding-right: 8px; }
+  .ap-ssid { font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ap-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .compat-tag { font-size: 9.5px; color: var(--green); font-weight: 700; display: block; margin-top: 2px; }
 
   .opt-row {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 8px 0; border-top: 1px solid #1a1f2c; margin-top: 10px;
+    padding-top: 9px; border-top: 1px solid var(--border); margin-top: 9px; gap: 10px;
   }
-  .opt-row:first-of-type { border-top: none; margin-top: 2px; padding-top: 2px; }
-  .opt-title { font-size: 13px; font-weight: 600; }
-  .opt-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .opt-t { font-size: 12px; font-weight: 700; }
+  .opt-s { font-size: 10px; color: var(--muted); margin-top: 1px; }
+  .hint { font-size: 10.5px; color: var(--muted); line-height: 1.4; }
 
-  .ap-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
-  .ap-item {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 11px 12px; border-radius: 14px; background: #0a0c11;
-    border: 1px solid #1b202e; cursor: pointer;
-  }
-  .ap-item.compat { border-color: rgba(48,209,88,0.45); background: rgba(48,209,88,0.06); }
-  .ap-left { min-width: 0; flex: 1; padding-right: 10px; }
-  .ap-ssid { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ap-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-  .ap-right { text-align: right; flex-shrink: 0; }
-  .compat-tag { font-size: 10px; color: #30d158; font-weight: 700; display: block; margin-top: 3px; }
-
-  .credit-card {
-    background: linear-gradient(135deg, rgba(10,132,255,0.10), rgba(48,209,88,0.08));
-    border: 1px solid rgba(255,255,255,0.09); border-radius: 18px;
-    padding: 13px 15px; text-align: center; margin-top: 4px;
-  }
-  .credit-name { font-size: 14px; font-weight: 700; color: #ffffff; }
-  .credit-sub { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
-  .credit-badge {
-    display: inline-block; margin-top: 7px; padding: 3px 10px; border-radius: 999px;
-    font-size: 10px; font-weight: 700; background: rgba(255,255,255,0.08); color: #5ac8fa;
-  }
-
+  /* Modals */
   .modal-bg {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.82);
-    display: none; align-items: center; justify-content: center; padding: 18px; z-index: 99;
+    position: fixed; inset: 0; background: rgba(0,0,0,0.84);
+    display: none; align-items: center; justify-content: center; padding: 14px; z-index: 99;
   }
   .modal-bg.open { display: flex; }
   .modal {
-    width: 100%; max-width: 380px; max-height: 82vh; overflow-y: auto;
-    background: #12151d; border: 1px solid #262d3f; border-radius: 22px; padding: 18px;
+    width: 100%; max-width: 390px; max-height: 85vh; overflow-y: auto;
+    background: #10141d; border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px; padding: 16px;
   }
-  .modal h3 { margin: 0 0 6px; font-size: 17px; }
-  .modal p { margin: 0 0 12px; font-size: 12px; color: var(--muted); }
+  .modal h3 { margin: 0 0 4px; font-size: 16px; }
+  .modal p { margin: 0 0 10px; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
   .input {
-    width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid #2b3449;
-    background: #080a0f; color: #fff; font-size: 13px; outline: none; margin-bottom: 10px;
+    width: 100%; padding: 10px 12px; border-radius: 11px; border: 1px solid #283146;
+    background: #07090e; color: #fff; font-size: 13px; outline: none; margin-bottom: 9px;
   }
   .app-row {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 9px 10px; border-radius: 10px; background: #0a0c11; margin-bottom: 6px;
-    border: 1px solid #1a1f2c; cursor: pointer;
+    padding: 8px 10px; border-radius: 10px; background: #080a0f; margin-bottom: 5px;
+    border: 1px solid var(--border); cursor: pointer;
   }
-  .app-row.sel { border-color: rgba(10,132,255,0.6); background: rgba(10,132,255,0.1); }
-  .app-name { font-size: 13px; font-weight: 600; }
-  .app-pkg { font-size: 10px; color: var(--muted); }
-  .hint { font-size: 11px; color: var(--muted); line-height: 1.45; margin-top: 6px; }
+  .app-row.sel { border-color: rgba(10,132,255,0.6); background: rgba(10,132,255,0.12); }
+  .app-row.sel.dl { border-color: rgba(191,90,242,0.65); background: rgba(191,90,242,0.12); }
+  .app-n { font-size: 12.5px; font-weight: 600; }
+  .app-p { font-size: 9.5px; color: var(--muted); }
+
+  /* About & Changelog Tabs */
+  .tab-bar {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    background: #080a0f; padding: 4px; border-radius: 11px; margin-bottom: 12px;
+    border: 1px solid var(--border);
+  }
+  .tab-btn {
+    text-align: center; padding: 7px; border-radius: 8px; font-size: 12px; font-weight: 700;
+    color: var(--muted); cursor: pointer;
+  }
+  .tab-btn.active { background: var(--blue); color: #fff; }
+  .credit-hero {
+    background: linear-gradient(135deg, rgba(10,132,255,0.16), rgba(48,209,88,0.12));
+    border: 1px solid rgba(90,200,250,0.28); border-radius: 14px;
+    padding: 13px; text-align: center; margin-bottom: 10px;
+  }
+  .credit-title { font-size: 15px; font-weight: 800; color: #fff; }
+  .credit-author { font-size: 14px; font-weight: 800; color: var(--green); margin-top: 4px; }
+  .credit-meta { font-size: 10.5px; color: #b8c4da; margin-top: 4px; line-height: 1.4; }
+  .kv-list { background: #080a0f; border: 1px solid var(--border); border-radius: 12px; padding: 9px 11px; margin-bottom: 10px; }
+  .kv { display: flex; justify-content: space-between; font-size: 11px; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .kv:last-child { border-bottom: none; }
+  .kv span { color: var(--muted); }
+  .kv b { color: var(--text); text-align: right; max-width: 65%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .cl-item {
+    background: #080a0f; border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 11px; margin-bottom: 7px;
+  }
+  .cl-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+  .cl-ver { font-size: 12px; font-weight: 800; color: var(--cyan); }
+  .cl-tag { font-size: 9.5px; font-weight: 700; padding: 2px 6px; border-radius: 999px; background: rgba(48,209,88,0.16); color: var(--green); }
+  .cl-ul { margin: 0; padding-left: 16px; font-size: 11px; color: #c6d0e4; line-height: 1.48; }
 </style>
 </head>
 <body>
-  <div class="header">
-    <div>
+  <div class="topbar">
+    <div class="brand">
       <div class="title">Dual Wi-Fi</div>
-      <div id="subHdr" class="subtitle">v2.2 • MT6895 DBS • by Zico Risky Alfiansyah</div>
+      <div class="ver">v2.3</div>
     </div>
-    <div id="hdrPill" class="pill">MULTI-AP READY</div>
+    <div class="top-actions">
+      <div id="hdrPill" class="pill">READY</div>
+      <button id="langBtn" class="chip-btn lang" onclick="toggleLang()">ID</button>
+      <button class="chip-btn" onclick="openAbout('about')" data-i18n="aboutBtn">About</button>
+    </div>
   </div>
 
   <div class="card">
     <div class="hero-row">
       <div>
-        <div class="hero-label">Akselerasi Dual Wi-Fi</div>
-        <div class="hero-desc">Hubungkan 2 Wi-Fi beda band (2.4 GHz + 5 GHz) secara bersamaan + auto-reconnect</div>
+        <div class="hero-title" data-i18n="heroTitle">Akselerasi Dual Wi-Fi</div>
+        <div class="hero-sub" data-i18n="heroSub">2.4 GHz + 5 GHz aktif bersamaan • Auto-reconnect</div>
       </div>
       <label class="switch">
         <input type="checkbox" id="masterToggle" onchange="onToggleMaster(this.checked)" />
         <span class="slider"></span>
       </label>
     </div>
-    <div class="status-banner">
+    <div class="status-line">
       <span id="statusDot" class="dot"></span>
-      <span id="statusText">Memuat status Dual Wi-Fi...</span>
+      <span id="statusText">...</span>
     </div>
   </div>
 
   <div class="grid2">
-    <div id="cardW0" class="iface-card">
+    <div id="cardW0" class="iface">
       <div class="iface-top">
-        <span class="iface-tag">Wi-Fi 1 • wlan0</span>
-        <span id="w0Band" class="band-badge">--</span>
+        <span class="iface-lbl">Wi-Fi 1 • wlan0</span>
+        <span id="w0Band" class="band">--</span>
       </div>
-      <div id="w0Ssid" class="ssid">Tidak terhubung</div>
+      <div id="w0Ssid" class="ssid">--</div>
       <div class="meta">
         IP: <b id="w0Ip">--</b><br/>
-        Sinyal: <b id="w0Rssi">--</b> • <b id="w0Speed">--</b><br/>
+        <b id="w0Rssi">--</b> • <b id="w0Speed">--</b><br/>
         Ping: <b id="w0Ping">--</b>
       </div>
-      <div id="w0Rate" class="live-rate">↓ 0 KB/s • ↑ 0 KB/s</div>
+      <div id="w0Rate" class="rate">↓ 0 KB/s • ↑ 0 KB/s</div>
     </div>
-    <div id="cardW1" class="iface-card">
+    <div id="cardW1" class="iface">
       <div class="iface-top">
-        <span class="iface-tag">Wi-Fi 2 • wlan1</span>
-        <span id="w1Band" class="band-badge b5">--</span>
+        <span class="iface-lbl">Wi-Fi 2 • wlan1</span>
+        <span id="w1Band" class="band b5">--</span>
       </div>
       <div id="w1Ssid" class="ssid">Standby</div>
       <div class="meta">
         IP: <b id="w1Ip">--</b><br/>
-        Sinyal: <b id="w1Rssi">--</b> • <b id="w1Speed">--</b><br/>
+        <b id="w1Rssi">--</b> • <b id="w1Speed">--</b><br/>
         Ping: <b id="w1Ping">--</b>
       </div>
-      <div id="w1Rate" class="live-rate">↓ 0 KB/s • ↑ 0 KB/s</div>
+      <div id="w1Rate" class="rate">↓ 0 KB/s • ↑ 0 KB/s</div>
     </div>
   </div>
 
   <div class="card">
-    <div class="section-title">
-      <span>Mode Percepatan</span>
-      <span id="routeBadge" style="color:#5ac8fa;font-size:11px;">Standby</span>
+    <div class="sec-hdr">
+      <span data-i18n="modeHdr">Mode & Profil Aplikasi</span>
+      <span id="routeBadge" style="color:#5ac8fa;">Standby</span>
     </div>
-    <div class="mode-grid">
-      <div id="m_gaming" class="mode-btn selected" onclick="selectMode('gaming')">
-        <div class="mode-name">Gaming</div>
-        <div id="m_gaming_sub" class="mode-sub">Game → Wi-Fi 2</div>
+    <div class="seg3">
+      <div id="m_gaming" class="seg-btn sel" onclick="selectMode('gaming')">
+        <div class="seg-t" data-i18n="mSmart">Smart Dual</div>
+        <div class="seg-s" data-i18n="mSmartSub">Game + DL</div>
       </div>
-      <div id="m_ecmp" class="mode-btn" onclick="selectMode('ecmp')">
-        <div class="mode-name">Speed 2×</div>
-        <div class="mode-sub">50/50 Balance</div>
+      <div id="m_ecmp" class="seg-btn" onclick="selectMode('ecmp')">
+        <div class="seg-t" data-i18n="mSpeed">Speed 2×</div>
+        <div class="seg-s" data-i18n="mSpeedSub">Semua 50/50</div>
       </div>
-      <div id="m_failover" class="mode-btn" onclick="selectMode('failover')">
-        <div class="mode-name">Failover</div>
-        <div class="mode-sub">Anti-Putus</div>
+      <div id="m_failover" class="seg-btn" onclick="selectMode('failover')">
+        <div class="seg-t" data-i18n="mFail">Failover</div>
+        <div class="seg-s" data-i18n="mFailSub">Anti-Putus</div>
+      </div>
+    </div>
+
+    <div class="profile-grid">
+      <div class="prof-card game" onclick="openAppPicker('game')">
+        <div class="prof-top">
+          <div class="prof-title" data-i18n="profGame">Game → Wi-Fi 2</div>
+          <span id="gameCnt" class="prof-cnt">0</span>
+        </div>
+        <div class="prof-sub" data-i18n="profGameSub">Ping rendah khusus 5 GHz</div>
+      </div>
+      <div class="prof-card dl" onclick="openAppPicker('download')">
+        <div class="prof-top">
+          <div class="prof-title" data-i18n="profDl">Download → 2×</div>
+          <span id="dlCnt" class="prof-cnt">0</span>
+        </div>
+        <div class="prof-sub" data-i18n="profDlSub">Gabung Wi-Fi 1 + Wi-Fi 2</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sec-hdr">
+      <span data-i18n="diagHdr">Diagnostik & Kecepatan</span>
+      <span id="spStatus" style="color:#8b94a8;">Cloudflare CDN</span>
+    </div>
+    <div class="speed-row">
+      <div class="sp-box">
+        <div class="sp-k">WI-FI 1</div>
+        <div id="sp0" class="sp-v">--</div>
+      </div>
+      <div class="sp-box">
+        <div class="sp-k">WI-FI 2</div>
+        <div id="sp1" class="sp-v">--</div>
+      </div>
+      <div class="sp-box dual">
+        <div class="sp-k" data-i18n="dual2x">DUAL 2×</div>
+        <div id="spDual" class="sp-v">--</div>
       </div>
     </div>
     <div class="btn-row">
-      <button class="btn sec" onclick="runPing()">Tes Ping 2 Wi-Fi</button>
-      <button class="btn green" onclick="openAppPicker()">Pilih App → Wi-Fi 2</button>
+      <button class="btn sec" onclick="runPing()" data-i18n="btnPing">Tes Ping</button>
+      <button id="spBtn" class="btn" onclick="runSpeedTest()" data-i18n="btnSpeed">Tes Kecepatan</button>
     </div>
   </div>
 
   <div class="card">
-    <div class="section-title">
-      <span>Tes Kecepatan Download (Live)</span>
-      <span id="spStatus" style="color:#8e96a8;font-size:11px;">Cloudflare CDN</span>
-    </div>
-    <div class="speed-grid">
-      <div class="speed-box">
-        <div class="sp-lbl">WI-FI 1</div>
-        <div id="sp0" class="sp-val">--</div>
-      </div>
-      <div class="speed-box">
-        <div class="sp-lbl">WI-FI 2</div>
-        <div id="sp1" class="sp-val">--</div>
-      </div>
-      <div class="speed-box dual">
-        <div class="sp-lbl">GABUNGAN 2×</div>
-        <div id="spDual" class="sp-val">--</div>
-      </div>
+    <div class="sec-hdr">
+      <span data-i18n="wifi2Hdr">Jaringan Wi-Fi ke-2</span>
+      <span id="targetBandLabel" style="color:#30d158;">Target: 5 GHz</span>
     </div>
     <div class="btn-row">
-      <button id="spBtn" class="btn" onclick="runSpeedTest()">Mulai Tes Kecepatan 2 Wi-Fi</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="section-title">
-      <span>Pilih Jaringan Wi-Fi ke-2</span>
-      <span id="targetBandLabel" style="color:#30d158;font-size:11px;">Target: 5 GHz</span>
-    </div>
-    <div class="btn-row" style="margin-top:0;">
-      <button class="btn" onclick="scanNetworks()">Scan Wi-Fi ke-2</button>
+      <button class="btn sec" onclick="scanNetworks()" data-i18n="btnScan">Scan Wi-Fi ke-2</button>
     </div>
     <div id="apList" class="ap-list">
-      <div class="hint">Tekan <b>Scan Wi-Fi ke-2</b> untuk mencari jaringan beda band (5 GHz jika Wi-Fi utama di 2.4 GHz, atau sebaliknya).</div>
+      <div class="hint" data-i18n="scanHint">Tekan Scan untuk memilih jaringan beda band (2.4 GHz + 5 GHz).</div>
     </div>
     <div class="opt-row">
       <div>
-        <div class="opt-title">Auto-Aktif Saat Boot</div>
-        <div class="opt-sub">Otomatis hubungkan Wi-Fi ke-2 tersimpan saat HP nyala</div>
+        <div class="opt-t" data-i18n="autobootT">Auto-Aktif Saat Boot</div>
+        <div class="opt-s" data-i18n="autobootS">Otomatis hubungkan Wi-Fi ke-2 saat HP menyala</div>
       </div>
       <label class="switch">
         <input type="checkbox" id="autobootToggle" onchange="onToggleAutoboot(this.checked)" />
@@ -303,48 +390,276 @@
     </div>
   </div>
 
-  <div class="credit-card">
-    <div class="credit-name">Dual Wi-Fi Acceleration v2.2</div>
-    <div class="credit-sub">
-      Created by <b>Zico Risky Alfiansyah</b><br/>
-      Open-Source Direct Dual-STA Engine • Quick Settings Tile • MIT License
-    </div>
-    <div class="credit-badge">github.com • Zico Risky Alfiansyah</div>
-  </div>
-
+  <!-- Password Modal -->
   <div id="pwdModal" class="modal-bg">
     <div class="modal">
-      <h3 id="modalSsid">Hubungkan Wi-Fi ke-2</h3>
-      <p id="modalInfo">Masukkan sandi untuk menyimpan & menghubungkan ke wlan1.</p>
-      <input id="modalPass" class="input" type="password" placeholder="Password Wi-Fi (kosongkan jika Open)" />
+      <h3 id="modalSsid">Wi-Fi 2</h3>
+      <p id="modalInfo"></p>
+      <input id="modalPass" class="input" type="password" data-i18n-ph="passPh" placeholder="Password Wi-Fi" />
       <div class="btn-row">
-        <button class="btn sec" onclick="closeModal()">Batal</button>
-        <button class="btn" onclick="confirmConnect()">Simpan & Konek</button>
+        <button class="btn sec" onclick="closeModal()" data-i18n="cancel">Batal</button>
+        <button class="btn" onclick="confirmConnect()" data-i18n="saveConn">Simpan & Konek</button>
       </div>
     </div>
   </div>
 
+  <!-- App Picker Modal (Game / Download) -->
   <div id="appModal" class="modal-bg">
     <div class="modal">
-      <h3>Pilih Aplikasi → Wi-Fi 2</h3>
-      <p>Aplikasi terpilih akan langsung diarahkan ke Wi-Fi 2 (5 GHz) saat Mode Gaming aktif.</p>
-      <input id="appSearch" class="input" type="text" placeholder="Cari aplikasi atau game..." oninput="renderAppList()" />
-      <div id="appListContainer" style="max-height:44vh;overflow-y:auto;"></div>
+      <h3 id="appModalTitle">App Picker</h3>
+      <p id="appModalDesc"></p>
+      <input id="appSearch" class="input" type="text" data-i18n-ph="searchPh" placeholder="Cari aplikasi..." oninput="renderAppList()" />
+      <div id="appListContainer" style="max-height:45vh;overflow-y:auto;"></div>
+      <div class="btn-row" style="margin-top:8px;">
+        <button class="btn sec" onclick="closeAppPicker()" data-i18n="close">Tutup</button>
+        <button class="btn" onclick="saveApps()" data-i18n="saveApply">Simpan & Terapkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- About & Changelog Modal -->
+  <div id="aboutModal" class="modal-bg">
+    <div class="modal">
+      <div class="tab-bar">
+        <div id="tabAbout" class="tab-btn active" onclick="switchAboutTab('about')" data-i18n="tabAbout">Tentang & Kredit</div>
+        <div id="tabChangelog" class="tab-btn" onclick="switchAboutTab('changelog')" data-i18n="tabChangelog">Changelog</div>
+      </div>
+
+      <div id="paneAbout">
+        <div class="credit-hero">
+          <div class="credit-title">Dual Wi-Fi Acceleration v2.3</div>
+          <div class="credit-author">Created by Zico Risky Alfiansyah</div>
+          <div class="credit-meta" data-i18n="creditDesc">
+            Engine Direct Dual-STA Open Source untuk Android Root (Magisk / KernelSU / SukiSU / BakaSU / APatch)
+          </div>
+        </div>
+        <div class="kv-list">
+          <div class="kv"><span data-i18n="kvCreator">Pembuat / Kredit</span><b>Zico Risky Alfiansyah</b></div>
+          <div class="kv"><span data-i18n="kvDevice">Perangkat</span><b id="abDevice">--</b></div>
+          <div class="kv"><span data-i18n="kvSystem">Sistem</span><b id="abSys">--</b></div>
+          <div class="kv"><span data-i18n="kvEngine">Engine</span><b>Direct Dual-STA + CONNMARK</b></div>
+          <div class="kv"><span data-i18n="kvLicense">Lisensi</span><b>MIT Open Source</b></div>
+        </div>
+        <p data-i18n="aboutNote">
+          Bebas digunakan dan dibagikan untuk umum di GitHub dengan tetap mencantumkan kredit pembuat: Zico Risky Alfiansyah.
+        </p>
+      </div>
+
+      <div id="paneChangelog" style="display:none;">
+        <div id="changelogBody"></div>
+      </div>
+
       <div class="btn-row">
-        <button class="btn sec" onclick="closeAppPicker()">Tutup</button>
-        <button class="btn" onclick="saveApps()">Simpan & Terapkan</button>
+        <button class="btn sec" onclick="closeAbout()" data-i18n="close">Tutup</button>
       </div>
     </div>
   </div>
 
 <script>
+  const I18N = {
+    id: {
+      aboutBtn: 'About',
+      heroTitle: 'Akselerasi Dual Wi-Fi',
+      heroSub: '2.4 GHz + 5 GHz aktif bersamaan • Auto-reconnect',
+      modeHdr: 'Mode & Profil Aplikasi',
+      mSmart: 'Smart Dual', mSmartSub: 'Game + DL',
+      mSpeed: 'Speed 2×', mSpeedSub: 'Semua 50/50',
+      mFail: 'Failover', mFailSub: 'Anti-Putus',
+      profGame: 'Game → Wi-Fi 2', profGameSub: 'Ping rendah khusus 5 GHz',
+      profDl: 'Download → 2×', profDlSub: 'Gabung Wi-Fi 1 + Wi-Fi 2',
+      diagHdr: 'Diagnostik & Kecepatan',
+      dual2x: 'DUAL 2×',
+      btnPing: 'Tes Ping',
+      btnSpeed: 'Tes Kecepatan',
+      testingSpeed: 'Menguji...',
+      speedRunning: 'Mengunduh Cloudflare...',
+      speedDone: 'Selesai ✓',
+      wifi2Hdr: 'Jaringan Wi-Fi ke-2',
+      btnScan: 'Scan Wi-Fi ke-2',
+      scanHint: 'Tekan Scan untuk memilih jaringan beda band (2.4 GHz + 5 GHz).',
+      scanning: 'Memindai jaringan sekitar...',
+      noWifi: 'Tidak ada Wi-Fi terdeteksi. Coba Scan lagi.',
+      compatDual: 'COCOK DUAL',
+      sameBand: 'Band sama',
+      autobootT: 'Auto-Aktif Saat Boot',
+      autobootS: 'Otomatis hubungkan Wi-Fi ke-2 saat HP menyala',
+      passPh: 'Password Wi-Fi (kosongkan jika Open)',
+      cancel: 'Batal',
+      saveConn: 'Simpan & Konek',
+      searchPh: 'Cari aplikasi atau game...',
+      close: 'Tutup',
+      saveApply: 'Simpan & Terapkan',
+      tabAbout: 'Tentang & Kredit',
+      tabChangelog: 'Changelog',
+      creditDesc: 'Engine Direct Dual-STA Open Source untuk Android Root (Magisk / KernelSU / SukiSU / BakaSU / APatch)',
+      kvCreator: 'Pembuat / Kredit',
+      kvDevice: 'Perangkat',
+      kvSystem: 'Sistem',
+      kvEngine: 'Engine',
+      kvLicense: 'Lisensi',
+      aboutNote: 'Bebas digunakan dan dibagikan untuk umum di GitHub dengan tetap mencantumkan kredit pembuat: Zico Risky Alfiansyah.',
+      gameModalT: 'Pilih Aplikasi Game → Wi-Fi 2',
+      gameModalD: 'Game terpilih memakai Wi-Fi 2 (5 GHz) secara khusus agar ping rendah dan jitter stabil.',
+      dlModalT: 'Pilih Aplikasi Download → Dual 2×',
+      dlModalD: 'Aplikasi terpilih memakai Wi-Fi 1 + Wi-Fi 2 (50/50 paralel) untuk kecepatan download lebih tinggi.',
+      loadingApps: 'Memuat daftar aplikasi...',
+      stReady: 'Siap diaktifkan — pilih Wi-Fi ke-2',
+      stActive: 'DUAL WI-FI AKTIF • wlan0 + wlan1',
+      stConn: 'Menghubungkan wlan1...',
+      pillActive: 'DUAL ON',
+      pillStandby: 'STANDBY',
+      pillReady: 'READY',
+      actPrefix: 'Aktif: ',
+      notConn: 'Tidak terhubung',
+      pwdModalInfo: 'Simpan & hubungkan sebagai Wi-Fi ke-2'
+    },
+    en: {
+      aboutBtn: 'About',
+      heroTitle: 'Dual Wi-Fi Acceleration',
+      heroSub: '2.4 GHz + 5 GHz simultaneous • Auto-reconnect',
+      modeHdr: 'Mode & Per-App Profiles',
+      mSmart: 'Smart Dual', mSmartSub: 'Game + DL',
+      mSpeed: 'Speed 2×', mSpeedSub: 'All 50/50',
+      mFail: 'Failover', mFailSub: 'Anti-Drop',
+      profGame: 'Game → Wi-Fi 2', profGameSub: 'Low-ping dedicated 5 GHz',
+      profDl: 'Download → 2×', profDlSub: 'Combine Wi-Fi 1 + Wi-Fi 2',
+      diagHdr: 'Diagnostics & Speedtest',
+      dual2x: 'DUAL 2×',
+      btnPing: 'Ping Test',
+      btnSpeed: 'Speed Test',
+      testingSpeed: 'Testing...',
+      speedRunning: 'Downloading Cloudflare...',
+      speedDone: 'Done ✓',
+      wifi2Hdr: 'Secondary Wi-Fi Network',
+      btnScan: 'Scan Secondary Wi-Fi',
+      scanHint: 'Tap Scan to connect a different band (2.4 GHz + 5 GHz).',
+      scanning: 'Scanning nearby Wi-Fi networks...',
+      noWifi: 'No Wi-Fi detected. Try scanning again.',
+      compatDual: 'DUAL READY',
+      sameBand: 'Same band',
+      autobootT: 'Auto-Start on Boot',
+      autobootS: 'Automatically reconnect saved Wi-Fi 2 on startup',
+      passPh: 'Wi-Fi Password (leave empty if Open)',
+      cancel: 'Cancel',
+      saveConn: 'Save & Connect',
+      searchPh: 'Search apps or games...',
+      close: 'Close',
+      saveApply: 'Save & Apply',
+      tabAbout: 'About & Credits',
+      tabChangelog: 'Changelog',
+      creditDesc: 'Open-Source Direct Dual-STA Engine for Rooted Android (Magisk / KernelSU / SukiSU / BakaSU / APatch)',
+      kvCreator: 'Creator / Credit',
+      kvDevice: 'Device',
+      kvSystem: 'System',
+      kvEngine: 'Engine',
+      kvLicense: 'License',
+      aboutNote: 'Free to use and share publicly on GitHub under the MIT License with credit to creator: Zico Risky Alfiansyah.',
+      gameModalT: 'Select Game Apps → Wi-Fi 2',
+      gameModalD: 'Selected games route exclusively over Wi-Fi 2 (5 GHz) for minimal ping and low jitter.',
+      dlModalT: 'Select Download Apps → Dual 2×',
+      dlModalD: 'Selected apps split connections 50/50 across Wi-Fi 1 + Wi-Fi 2 simultaneously for faster downloads.',
+      loadingApps: 'Loading installed apps...',
+      stReady: 'Ready — select a secondary Wi-Fi',
+      stActive: 'DUAL WI-FI ACTIVE • wlan0 + wlan1',
+      stConn: 'Connecting wlan1...',
+      pillActive: 'DUAL ON',
+      pillStandby: 'STANDBY',
+      pillReady: 'READY',
+      actPrefix: 'Active: ',
+      notConn: 'Disconnected',
+      pwdModalInfo: 'Save & connect as secondary Wi-Fi'
+    }
+  };
+
+  const CHANGELOG = {
+    id: [
+      { v: 'v2.3', tag: 'Terbaru', items: [
+        'Tampilan baru lebih compact & modern (OLED Bento UI)',
+        'Dukungan 2 bahasa instan: Bahasa Indonesia & English (ID/EN)',
+        'Profil Aplikasi Ganda: Game → Wi-Fi 2 & Download → Dual 2× aktif bersamaan',
+        'Menu About & Changelog khusus dengan kredit Zico Risky Alfiansyah'
+      ]},
+      { v: 'v2.2', tag: 'Stabil', items: [
+        'Tes Kecepatan Download Live (Wi-Fi 1, Wi-Fi 2, Gabungan 2× Cloudflare)',
+        'Smart Ping (ICMP + otomatis fallback TCP RTT saat ICMP diblokir)',
+        'Monitor kecepatan RX/TX real-time, Quick Settings Tile & Auto-Boot',
+        'Auto-deteksi BusyBox Magisk/KernelSU/SukiSU/BakaSU/APatch + Modul ZIP'
+      ]},
+      { v: 'v2.1', tag: 'Engine', items: [
+        'Load Balance 50/50 pakai CONNMARK + xt_statistic (tanpa perlu MULTIPATH)',
+        'Failover Anti-Putus otomatis (pref 31500) & perbaikan subnet table 1066'
+      ]},
+      { v: 'v2.0', tag: 'Core', items: [
+        'Engine Direct wlan1 STA lewat wpa_supplicant + wpactrl.dex + NAT MASQUERADE',
+        'Bypass pembatasan mIsDbs:false pada perangkat MediaTek Dimensity'
+      ]}
+    ],
+    en: [
+      { v: 'v2.3', tag: 'Latest', items: [
+        'Redesigned compact & modern OLED Bento UI',
+        'Instant bilingual switcher: Bahasa Indonesia & English (ID/EN)',
+        'Dual Per-App Profiles: Game → Wi-Fi 2 & Download → Dual 2× simultaneously',
+        'Dedicated About & Changelog modal crediting Zico Risky Alfiansyah'
+      ]},
+      { v: 'v2.2', tag: 'Stable', items: [
+        'Live Download Speedtest (Wi-Fi 1, Wi-Fi 2, Combined 2× Cloudflare CDN)',
+        'Smart Ping (ICMP + automatic TCP RTT fallback when ICMP is blocked)',
+        'Real-time RX/TX rate meter, Quick Settings Tile & Auto-Start on Boot',
+        'Universal BusyBox auto-detection + Flashable Root Module ZIP'
+      ]},
+      { v: 'v2.1', tag: 'Engine', items: [
+        'Per-connection 50/50 Load Balance via CONNMARK + xt_statistic',
+        'Anti-Drop Failover (pref 31500) & exact kernel subnet route in table 1066'
+      ]},
+      { v: 'v2.0', tag: 'Core', items: [
+        'Direct wlan1 STA engine via wpa_supplicant + wpactrl.dex + NAT MASQUERADE',
+        'Bypasses vendor mIsDbs:false HAL restriction on Dimensity / AOSP ROMs'
+      ]}
+    ]
+  };
+
+  let lang = localStorage.getItem('dw_lang') || 'id';
   let currentMode = 'gaming';
   let targetBand = 5;
   let modalTarget = null;
+  let pickerProfile = 'game';
   let installedApps = [];
   let prevStats = null;
+  let lastStatus = null;
 
+  function t(k) { return (I18N[lang] && I18N[lang][k]) || k; }
   function hasBridge() { return typeof DualWifiBridge !== 'undefined'; }
+
+  function applyLang() {
+    document.getElementById('langBtn').innerText = lang.toUpperCase();
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      el.innerText = t(el.getAttribute('data-i18n'));
+    });
+    document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+      el.placeholder = t(el.getAttribute('data-i18n-ph'));
+    });
+    renderChangelog();
+    if (lastStatus) renderStatusObj(lastStatus);
+  }
+
+  function toggleLang() {
+    lang = (lang === 'id') ? 'en' : 'id';
+    localStorage.setItem('dw_lang', lang);
+    applyLang();
+  }
+
+  function renderChangelog() {
+    const box = document.getElementById('changelogBody');
+    box.innerHTML = '';
+    (CHANGELOG[lang] || CHANGELOG.id).forEach(entry => {
+      const div = document.createElement('div');
+      div.className = 'cl-item';
+      div.innerHTML =
+        '<div class="cl-hdr"><span class="cl-ver">' + entry.v + '</span><span class="cl-tag">' + entry.tag + '</span></div>' +
+        '<ul class="cl-ul">' + entry.items.map(i => '<li>' + i + '</li>').join('') + '</ul>';
+      box.appendChild(div);
+    });
+  }
 
   function fmtRate(bps) {
     if (bps <= 0) return '0 KB/s';
@@ -352,71 +667,81 @@
     return (bps / 1024).toFixed(0) + ' KB/s';
   }
 
+  function renderStatusObj(s) {
+    const w0 = s.wlan0 || {};
+    const w1 = s.wlan1 || {};
+
+    document.getElementById('w0Ssid').innerText = w0.ssid || (w0.ip ? 'Connected' : t('notConn'));
+    document.getElementById('w0Band').innerText = (w0.band || '--').replace(' GHz', 'G');
+    document.getElementById('w0Ip').innerText = w0.ip || '--';
+    document.getElementById('w0Rssi').innerText = w0.rssi ? (w0.rssi + ' dBm') : '--';
+    document.getElementById('w0Speed').innerText = w0.speed ? (w0.speed + 'M') : '--';
+    document.getElementById('cardW0').classList.toggle('on', !!w0.ip);
+
+    const w0BandStr = w0.band || '2.4 GHz';
+    targetBand = (w0BandStr === '5 GHz') ? 24 : 5;
+    document.getElementById('targetBandLabel').innerText = 'Target: ' + (targetBand === 5 ? '5 GHz' : '2.4 GHz');
+
+    const w1Live = !!w1.ip || !!s.secondaryConnected;
+    document.getElementById('w1Ssid').innerText = w1.ssid || (w1Live ? 'wlan1' : 'Standby');
+    document.getElementById('w1Band').innerText = (w1.band || (targetBand === 5 ? '5 GHz' : '2.4 GHz')).replace(' GHz', 'G');
+    document.getElementById('w1Ip').innerText = w1.ip || '--';
+    document.getElementById('w1Rssi').innerText = w1.rssi ? (w1.rssi + ' dBm') : '--';
+    document.getElementById('w1Speed').innerText = w1.speed ? (w1.speed + 'M') : '--';
+    document.getElementById('cardW1').classList.toggle('on', w1Live);
+
+    document.getElementById('masterToggle').checked = !!s.serviceRunning;
+    document.getElementById('autobootToggle').checked = !!s.autoboot;
+    if (s.routingMode) { currentMode = s.routingMode; updateModeUI(); }
+
+    document.getElementById('gameCnt').innerText = (typeof s.gamingCount === 'number') ? s.gamingCount : 0;
+    document.getElementById('dlCnt').innerText = (typeof s.downloadCount === 'number') ? s.downloadCount : 0;
+
+    if (s.deviceModel) document.getElementById('abDevice').innerText = s.deviceModel;
+    if (s.androidVer) document.getElementById('abSys').innerText = s.androidVer + (s.kernelVer ? (' • ' + s.kernelVer.split('-')[0]) : '');
+
+    const pill = document.getElementById('hdrPill');
+    const dot = document.getElementById('statusDot');
+    if (w1Live && w0.ip) {
+      pill.innerText = t('pillActive'); pill.className = 'pill active';
+      dot.className = 'dot on';
+      document.getElementById('statusText').innerText = t('stActive') + ' (' + (w1.ssid || 'wlan1') + ')';
+    } else if (s.errorText) {
+      pill.innerText = t('pillStandby'); pill.className = 'pill';
+      dot.className = 'dot wait';
+      document.getElementById('statusText').innerText = s.errorText;
+    } else if (s.serviceRunning) {
+      pill.innerText = t('pillStandby'); pill.className = 'pill';
+      dot.className = 'dot wait';
+      document.getElementById('statusText').innerText = t('stConn');
+    } else {
+      pill.innerText = t('pillReady'); pill.className = 'pill';
+      dot.className = 'dot';
+      document.getElementById('statusText').innerText = t('stReady');
+    }
+
+    const rMap = { gaming: 'SMART DUAL', ecmp: 'SPEED 2×', failover: 'FAILOVER' };
+    document.getElementById('routeBadge').innerText = (s.activeRoute && s.activeRoute !== 'none')
+      ? (t('actPrefix') + (rMap[s.activeRoute] || s.activeRoute.toUpperCase()))
+      : 'Standby';
+  }
+
   function refreshStatus() {
     if (!hasBridge()) return;
     try {
       const s = JSON.parse(DualWifiBridge.getStatusJson());
-      if (s.error) {
-        document.getElementById('statusText').innerText = s.error;
-        return;
-      }
+      if (s.error) { document.getElementById('statusText').innerText = s.error; return; }
+      lastStatus = s;
       const w0 = s.wlan0 || {};
       const w1 = s.wlan1 || {};
-
-      document.getElementById('w0Ssid').innerText = w0.ssid || (w0.ip ? 'Terhubung' : 'Tidak terhubung');
-      document.getElementById('w0Band').innerText = w0.band || '--';
-      document.getElementById('w0Ip').innerText = w0.ip || '--';
-      document.getElementById('w0Rssi').innerText = w0.rssi ? (w0.rssi + ' dBm') : '--';
-      document.getElementById('w0Speed').innerText = w0.speed ? (w0.speed + ' Mbps') : '--';
-      document.getElementById('cardW0').classList.toggle('connected', !!w0.ip);
-
-      const w0BandStr = w0.band || '2.4 GHz';
-      targetBand = (w0BandStr === '5 GHz') ? 24 : 5;
-      document.getElementById('targetBandLabel').innerText = 'Target: ' + (targetBand === 5 ? '5 GHz' : '2.4 GHz');
-
-      const w1Live = !!w1.ip || !!s.secondaryConnected;
-      document.getElementById('w1Ssid').innerText = w1.ssid || (w1Live ? 'Tersambung (wlan1)' : 'Standby');
-      document.getElementById('w1Band').innerText = w1.band || (targetBand === 5 ? '5 GHz' : '2.4 GHz');
-      document.getElementById('w1Ip').innerText = w1.ip || '--';
-      document.getElementById('w1Rssi').innerText = w1.rssi ? (w1.rssi + ' dBm') : '--';
-      document.getElementById('w1Speed').innerText = w1.speed ? (w1.speed + ' Mbps') : '--';
-      document.getElementById('cardW1').classList.toggle('connected', w1Live);
-
       const now = Date.now();
       if (prevStats && (now - prevStats.t) >= 500) {
         const dt = (now - prevStats.t) / 1000;
-        const r0 = Math.max(0, (w0.rx - prevStats.r0) / dt);
-        const t0 = Math.max(0, (w0.tx - prevStats.t0) / dt);
-        const r1 = Math.max(0, (w1.rx - prevStats.r1) / dt);
-        const t1 = Math.max(0, (w1.tx - prevStats.t1) / dt);
-        document.getElementById('w0Rate').innerText = '↓ ' + fmtRate(r0) + ' • ↑ ' + fmtRate(t0);
-        document.getElementById('w1Rate').innerText = '↓ ' + fmtRate(r1) + ' • ↑ ' + fmtRate(t1);
+        document.getElementById('w0Rate').innerText = '↓ ' + fmtRate(Math.max(0, (w0.rx - prevStats.r0) / dt)) + ' • ↑ ' + fmtRate(Math.max(0, (w0.tx - prevStats.t0) / dt));
+        document.getElementById('w1Rate').innerText = '↓ ' + fmtRate(Math.max(0, (w1.rx - prevStats.r1) / dt)) + ' • ↑ ' + fmtRate(Math.max(0, (w1.tx - prevStats.t1) / dt));
       }
       prevStats = { t: now, r0: w0.rx || 0, t0: w0.tx || 0, r1: w1.rx || 0, t1: w1.tx || 0 };
-
-      document.getElementById('masterToggle').checked = !!s.serviceRunning;
-      document.getElementById('autobootToggle').checked = !!s.autoboot;
-      if (s.routingMode) { currentMode = s.routingMode; updateModeUI(); }
-      if (typeof s.gamingCount === 'number') {
-        document.getElementById('m_gaming_sub').innerText = s.gamingCount + ' App → Wi-Fi 2';
-      }
-
-      const pill = document.getElementById('hdrPill');
-      const dot = document.getElementById('statusDot');
-      if (w1Live && w0.ip) {
-        pill.innerText = 'DUAL AKTIF'; pill.className = 'pill active';
-        dot.className = 'dot on';
-      } else if (s.serviceRunning) {
-        pill.innerText = 'STANDBY'; pill.className = 'pill';
-        dot.className = 'dot wait';
-      } else {
-        pill.innerText = 'MULTI-AP READY'; pill.className = 'pill';
-        dot.className = 'dot';
-      }
-      document.getElementById('statusText').innerText = s.lastEvent || 'Siap diaktifkan';
-      document.getElementById('routeBadge').innerText = (s.activeRoute && s.activeRoute !== 'none')
-        ? ('Aktif: ' + (s.activeRoute === 'ecmp' ? 'SPEED 2×' : s.activeRoute.toUpperCase()))
-        : 'Standby';
+      renderStatusObj(s);
     } catch (e) {
       document.getElementById('statusText').innerText = 'Err: ' + e;
     }
@@ -428,22 +753,17 @@
     else DualWifiBridge.stopDualWifi();
     setTimeout(refreshStatus, 800);
   }
-
   function onToggleAutoboot(checked) {
-    if (!hasBridge()) return;
-    DualWifiBridge.setAutoboot(checked);
+    if (hasBridge()) DualWifiBridge.setAutoboot(checked);
   }
-
   function selectMode(m) {
-    currentMode = m;
-    updateModeUI();
+    currentMode = m; updateModeUI();
     if (hasBridge()) DualWifiBridge.setMode(m);
     setTimeout(refreshStatus, 400);
   }
-
   function updateModeUI() {
     ['gaming', 'ecmp', 'failover'].forEach(k => {
-      document.getElementById('m_' + k).classList.toggle('selected', k === currentMode);
+      document.getElementById('m_' + k).classList.toggle('sel', k === currentMode);
     });
   }
 
@@ -461,73 +781,61 @@
 
   function runSpeedTest() {
     if (!hasBridge()) return;
-    document.getElementById('spBtn').innerText = 'Menguji kecepatan... (5-10 detik)';
-    document.getElementById('spBtn').disabled = true;
-    document.getElementById('spStatus').innerText = 'Mengunduh dari Cloudflare...';
+    const btn = document.getElementById('spBtn');
+    btn.innerText = t('testingSpeed'); btn.disabled = true;
+    document.getElementById('spStatus').innerText = t('speedRunning');
     document.getElementById('sp0').innerText = '...';
     document.getElementById('sp1').innerText = '...';
     document.getElementById('spDual').innerText = '...';
     DualWifiBridge.speedTestAsync();
   }
   window.onSpeedTestResult = function(r) {
-    document.getElementById('sp0').innerText = r.wlan0Mbps + ' Mbps';
-    document.getElementById('sp1').innerText = r.wlan1Mbps + ' Mbps';
-    document.getElementById('spDual').innerText = r.combinedMbps + ' Mbps';
-    document.getElementById('spStatus').innerText = 'Selesai ✓';
-    document.getElementById('spBtn').innerText = 'Mulai Tes Kecepatan 2 Wi-Fi';
-    document.getElementById('spBtn').disabled = false;
+    document.getElementById('sp0').innerText = r.wlan0Mbps + ' M';
+    document.getElementById('sp1').innerText = r.wlan1Mbps + ' M';
+    document.getElementById('spDual').innerText = r.combinedMbps + ' M';
+    document.getElementById('spStatus').innerText = t('speedDone');
+    const btn = document.getElementById('spBtn');
+    btn.innerText = t('btnSpeed'); btn.disabled = false;
   };
 
   function scanNetworks() {
     if (!hasBridge()) return;
-    document.getElementById('apList').innerHTML = '<div class="hint">Memindai jaringan Wi-Fi sekitar...</div>';
+    document.getElementById('apList').innerHTML = '<div class="hint">' + t('scanning') + '</div>';
     DualWifiBridge.scanWifiAsync();
   }
   window.onScanResult = function(list) {
     const el = document.getElementById('apList');
-    try {
-      const targetStr = (targetBand === 5) ? '5 GHz' : '2.4 GHz';
-      const map = {};
-      (list || []).forEach(a => {
-        const key = a.ssid + '|' + a.band;
-        if (!map[key] || a.rssi > map[key].rssi) map[key] = a;
-      });
-      const arr = Object.values(map).sort((a, b) => {
-        const ac = a.band === targetStr ? 1 : 0;
-        const bc = b.band === targetStr ? 1 : 0;
-        if (ac !== bc) return bc - ac;
-        return b.rssi - a.rssi;
-      });
-      if (!arr.length) {
-        el.innerHTML = '<div class="hint">Tidak ada Wi-Fi terdeteksi. Pastikan Wi-Fi menyala lalu coba Scan lagi.</div>';
-        return;
-      }
-      el.innerHTML = '';
-      arr.forEach(ap => {
-        const isCompat = ap.band === targetStr;
-        const div = document.createElement('div');
-        div.className = 'ap-item' + (isCompat ? ' compat' : '');
-        div.onclick = () => openModal(ap);
-        div.innerHTML =
-          '<div class="ap-left">' +
-            '<div class="ap-ssid">' + ap.ssid.replace(/</g,'&lt;') + '</div>' +
-            '<div class="ap-sub">' + ap.freq + ' MHz • ' + ap.rssi + ' dBm • ' + ap.sec.toUpperCase() + '</div>' +
-          '</div>' +
-          '<div class="ap-right">' +
-            '<span class="band-badge ' + (ap.band === '5 GHz' ? 'b5' : '') + '">' + ap.band + '</span>' +
-            (isCompat ? '<span class="compat-tag">COCOK DUAL</span>' : '<span class="compat-tag" style="color:#666">Band sama</span>') +
-          '</div>';
-        el.appendChild(div);
-      });
-    } catch (e) {
-      el.innerHTML = '<div class="hint">Gagal scan: ' + e + '</div>';
-    }
+    const targetStr = (targetBand === 5) ? '5 GHz' : '2.4 GHz';
+    const map = {};
+    (list || []).forEach(a => {
+      const key = a.ssid + '|' + a.band;
+      if (!map[key] || a.rssi > map[key].rssi) map[key] = a;
+    });
+    const arr = Object.values(map).sort((a, b) => {
+      const ac = a.band === targetStr ? 1 : 0;
+      const bc = b.band === targetStr ? 1 : 0;
+      return (ac !== bc) ? (bc - ac) : (b.rssi - a.rssi);
+    });
+    if (!arr.length) { el.innerHTML = '<div class="hint">' + t('noWifi') + '</div>'; return; }
+    el.innerHTML = '';
+    arr.forEach(ap => {
+      const isCompat = ap.band === targetStr;
+      const div = document.createElement('div');
+      div.className = 'ap-item' + (isCompat ? ' compat' : '');
+      div.onclick = () => openModal(ap);
+      div.innerHTML =
+        '<div class="ap-left"><div class="ap-ssid">' + ap.ssid.replace(/</g,'&lt;') + '</div>' +
+        '<div class="ap-sub">' + ap.freq + ' MHz • ' + ap.rssi + ' dBm • ' + ap.sec.toUpperCase() + '</div></div>' +
+        '<div style="text-align:right;flex-shrink:0;"><span class="band ' + (ap.band === '5 GHz' ? 'b5' : '') + '">' + ap.band.replace(' GHz','G') + '</span>' +
+        (isCompat ? '<span class="compat-tag">' + t('compatDual') + '</span>' : '<span class="compat-tag" style="color:#666">' + t('sameBand') + '</span>') + '</div>';
+      el.appendChild(div);
+    });
   };
 
   function openModal(ap) {
     modalTarget = ap;
     document.getElementById('modalSsid').innerText = ap.ssid;
-    document.getElementById('modalInfo').innerText = ap.band + ' (' + ap.freq + ' MHz, ' + ap.sec.toUpperCase() + ') — Simpan & hubungkan sebagai Wi-Fi ke-2';
+    document.getElementById('modalInfo').innerText = ap.band + ' (' + ap.freq + ' MHz, ' + ap.sec.toUpperCase() + ') — ' + t('pwdModalInfo');
     document.getElementById('modalPass').value = '';
     document.getElementById('pwdModal').classList.add('open');
   }
@@ -535,50 +843,66 @@
   function confirmConnect() {
     if (!modalTarget || !hasBridge()) return;
     const pass = document.getElementById('modalPass').value;
-    const bandNum = modalTarget.band === '5 GHz' ? 5 : 24;
-    DualWifiBridge.addAndConnectSecondary(modalTarget.ssid, modalTarget.sec, pass, bandNum, currentMode);
+    DualWifiBridge.addAndConnectSecondary(modalTarget.ssid, modalTarget.sec, pass, modalTarget.band === '5 GHz' ? 5 : 24, currentMode);
     closeModal();
     setTimeout(refreshStatus, 1000);
   }
 
-  function openAppPicker() {
+  function openAppPicker(type) {
     if (!hasBridge()) return;
+    pickerProfile = type;
+    document.getElementById('appModalTitle').innerText = (type === 'download') ? t('dlModalT') : t('gameModalT');
+    document.getElementById('appModalDesc').innerText = (type === 'download') ? t('dlModalD') : t('gameModalD');
     document.getElementById('appSearch').value = '';
     document.getElementById('appModal').classList.add('open');
-    document.getElementById('appListContainer').innerHTML = '<div class="hint">Memuat daftar aplikasi...</div>';
+    document.getElementById('appListContainer').innerHTML = '<div class="hint">' + t('loadingApps') + '</div>';
     setTimeout(() => {
       try {
-        installedApps = JSON.parse(DualWifiBridge.getInstalledAppsJson());
+        installedApps = JSON.parse(DualWifiBridge.getInstalledAppsJson(type));
         renderAppList();
       } catch (e) {
-        document.getElementById('appListContainer').innerHTML = '<div class="hint">Gagal memuat aplikasi</div>';
+        document.getElementById('appListContainer').innerHTML = '<div class="hint">Error</div>';
       }
-    }, 50);
+    }, 40);
   }
   function closeAppPicker() { document.getElementById('appModal').classList.remove('open'); }
   function renderAppList() {
     const q = (document.getElementById('appSearch').value || '').toLowerCase();
     const box = document.getElementById('appListContainer');
+    const isDl = (pickerProfile === 'download');
     box.innerHTML = '';
     installedApps.forEach((a, idx) => {
       if (q && !a.name.toLowerCase().includes(q) && !a.pkg.toLowerCase().includes(q)) return;
       const row = document.createElement('div');
-      row.className = 'app-row' + (a.selected ? ' sel' : '');
+      row.className = 'app-row' + (a.selected ? (' sel' + (isDl ? ' dl' : '')) : '');
       row.onclick = () => { installedApps[idx].selected = !installedApps[idx].selected; renderAppList(); };
       row.innerHTML =
-        '<div><div class="app-name">' + a.name.replace(/</g,'&lt;') + '</div><div class="app-pkg">' + a.pkg + '</div></div>' +
-        '<div style="font-size:16px;color:' + (a.selected ? '#30d158' : '#555') + '">' + (a.selected ? '✓' : '○') + '</div>';
+        '<div style="min-width:0;padding-right:8px;"><div class="app-n">' + a.name.replace(/</g,'&lt;') + '</div><div class="app-p">' + a.pkg + '</div></div>' +
+        '<div style="font-size:15px;font-weight:800;color:' + (a.selected ? (isDl ? '#d896ff' : '#30d158') : '#444') + '">' + (a.selected ? '✓' : '○') + '</div>';
       box.appendChild(row);
     });
   }
   function saveApps() {
     if (!hasBridge()) return;
     const csv = installedApps.filter(a => a.selected).map(a => a.pkg).join(',');
-    DualWifiBridge.saveSelectedApps(csv);
+    DualWifiBridge.saveSelectedApps(pickerProfile, csv);
     closeAppPicker();
     setTimeout(refreshStatus, 400);
   }
 
+  function openAbout(tab) {
+    switchAboutTab(tab || 'about');
+    document.getElementById('aboutModal').classList.add('open');
+  }
+  function closeAbout() { document.getElementById('aboutModal').classList.remove('open'); }
+  function switchAboutTab(tab) {
+    document.getElementById('tabAbout').classList.toggle('active', tab === 'about');
+    document.getElementById('tabChangelog').classList.toggle('active', tab === 'changelog');
+    document.getElementById('paneAbout').style.display = (tab === 'about') ? 'block' : 'none';
+    document.getElementById('paneChangelog').style.display = (tab === 'changelog') ? 'block' : 'none';
+  }
+
+  applyLang();
   refreshStatus();
   setInterval(refreshStatus, 2500);
 </script>

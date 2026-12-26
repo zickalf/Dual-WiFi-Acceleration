@@ -1,6 +1,6 @@
 id=dual_wifi_plato
 name=Dual Wi-Fi Acceleration (Direct Dual-STA)
-version=v2.2
-versionCode=22
+version=v2.3
+versionCode=23
 author=Zico Risky Alfiansyah
-description=True Dual Wi-Fi (wlan0 + wlan1) engine with Gaming Dedicated App Routing, CONNMARK 50/50 Load Balance, Anti-Putus Failover, Live Speedtest & Quick Settings Tile. Created by Zico Risky Alfiansyah.
+description=True Dual Wi-Fi (wlan0 + wlan1) with Per-App Game (Wi-Fi 2) & Download (Dual 2x), Global 50/50 CONNMARK Load Balance, Anti-Putus Failover, Live Speedtest, Bilingual ID/EN Compact UI & Quick Settings Tile. Created by Zico Risky Alfiansyah.
