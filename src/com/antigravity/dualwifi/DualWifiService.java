@@ -84,13 +84,17 @@ public class DualWifiService extends Service {
         watchdogThread = new Thread(() -> {
             while (watchdogActive && isRunning) {
                 try {
-                    Thread.sleep(20000);
+                    Thread.sleep(10000);
                     if (!watchdogActive || !isRunning) break;
                     String raw = RootExec.run(RootExec.CTL + " status");
                     JSONObject j = new JSONObject(raw.trim());
-                    String w1Ip = j.optJSONObject("wlan1") != null ? j.optJSONObject("wlan1").optString("ip", "") : "";
-                    if (w1Ip.isEmpty() && isRunning) {
-                        updateNotification("Dual Wi-Fi: menyambung ulang wlan1...");
+                    JSONObject w1 = j.optJSONObject("wlan1");
+                    String w1Ip = (w1 != null) ? w1.optString("ip", "") : "";
+                    String w1Up = (w1 != null) ? w1.optString("up", "down") : "down";
+                    if ((w1Ip.isEmpty() || !"up".equalsIgnoreCase(w1Up)) && isRunning) {
+                        // Instant anti-drop: release game UID rules to wlan0 immediately so active match never disconnects
+                        RootExec.run(RootExec.CTL + " game-fallback");
+                        updateNotification("Anti-Putus: Game dialihkan ke wlan0 • menyambung ulang wlan1...");
                         String res = RootExec.run(RootExec.CTL + " start '" + RootExec.esc(routingMode) + "'");
                         if (res.contains("OK:")) {
                             updateNotification("Dual Wi-Fi AKTIF • wlan0 + wlan1 (" + routingMode.toUpperCase() + ")");

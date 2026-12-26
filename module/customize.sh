@@ -1,6 +1,6 @@
 #!/system/bin/sh
 ui_print "***********************************************"
-ui_print "  Dual Wi-Fi Acceleration v2.3 (Direct DBS)    "
+ui_print "  Dual Wi-Fi Acceleration v2.4 (Direct DBS)    "
 ui_print "  Created by Zico Risky Alfiansyah             "
 ui_print "***********************************************"
 ui_print "- Setting executable permissions..."

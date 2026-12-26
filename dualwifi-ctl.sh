@@ -1,7 +1,7 @@
 #!/system/bin/sh
-# Dual Wi-Fi Acceleration Control Engine v2.3
-# Created by Zico Risky Alfiansyah
-# Direct Dual-STA (wlan0 + wlan1) + Per-App Game (Wi-Fi 2) & Download (Dual 2x) + Global 50/50 LB + Failover + Speedtest
+# Dual Wi-Fi Acceleration Control Engine v2.4
+# Created by Zico Risky Alfiansyah (https://github.com/zickalf/Dual-WiFi-Acceleration)
+# Direct Dual-STA (wlan0 + wlan1) + Smart Anti-Drop Gaming + Per-App Download Dual 2x + Global 50/50 LB + Failover + Multi-Stream Speedtest
 
 ACTION="$1"
 ARG1="$2"
@@ -289,6 +289,12 @@ route_clear() {
   iptables -t nat -D POSTROUTING -o wlan1 -j MASQUERADE 2>/dev/null || true
 }
 
+game_fallback_wlan0() {
+  # Instant anti-putus protection: if wlan1 drops or lags severely, release pref 10500 so games switch to wlan0 immediately
+  while ip rule del pref 10500 2>/dev/null; do :; done
+  echo "fallback_wlan0"
+}
+
 setup_lb_chain_header() {
   iptables -t mangle -N DW_LB_MARK 2>/dev/null || iptables -t mangle -F DW_LB_MARK
   iptables -t mangle -A DW_LB_MARK -m conntrack --ctstate NEW -m statistic --mode nth --every 2 --packet 0 -j CONNMARK --or-mark 0x01000000
@@ -356,7 +362,7 @@ route_apply() {
         iptables -t mangle -F DW_LB 2>/dev/null; iptables -t mangle -X DW_LB 2>/dev/null
         iptables -t mangle -F DW_LB_MARK 2>/dev/null; iptables -t mangle -X DW_LB_MARK 2>/dev/null
       fi
-      echo "Applied smart dual ($G_COUNT game -> wlan1, $DL_COUNT download -> 2x dual + failover)"
+      echo "Applied smart dual ($G_COUNT game -> wlan1 + anti-drop, $DL_COUNT download -> 2x dual + failover)"
       ;;
     ecmp)
       setup_lb_chain_header
@@ -438,7 +444,7 @@ get_wifi_info_json() {
   ERR_TEXT=""
   [ -f "$ERRFILE" ] && ERR_TEXT=$(cat "$ERRFILE" 2>/dev/null)
 
-  printf '{"version":"2.3","multiMode":2,"daemonRunning":%s,"savedMode":"%s","activeRoute":"%s","gamingCount":%s,"downloadCount":%s,"savedSsid":"%s","autoboot":%s,"errorText":"%s","wlan0":{"up":"%s","ip":"%s","ssid":"%s","freq":"%s","band":"%s","rssi":"%s","speed":"%s","rx":%s,"tx":%s},"wlan1":{"up":"%s","ip":"%s","ssid":"%s","freq":"%s","band":"%s","rssi":"%s","speed":"%s","rx":%s,"tx":%s}}\n' \
+  printf '{"version":"2.4","multiMode":2,"daemonRunning":%s,"savedMode":"%s","activeRoute":"%s","gamingCount":%s,"downloadCount":%s,"savedSsid":"%s","autoboot":%s,"errorText":"%s","wlan0":{"up":"%s","ip":"%s","ssid":"%s","freq":"%s","band":"%s","rssi":"%s","speed":"%s","rx":%s,"tx":%s},"wlan1":{"up":"%s","ip":"%s","ssid":"%s","freq":"%s","band":"%s","rssi":"%s","speed":"%s","rx":%s,"tx":%s}}\n' \
     "$D_RUN" \
     "$(json_escape "$SAVED_MODE")" \
     "$ACTIVE_ROUTE" \
@@ -517,37 +523,54 @@ ping_both_json() {
 }
 
 speedtest_json() {
-  URL="https://speed.cloudflare.com/__down?bytes=4000000"
+  URL="https://speed.cloudflare.com/__down?bytes=8000000"
+  URL_HALF="https://speed.cloudflare.com/__down?bytes=6000000"
   W0_IP=$(get_iface_ip wlan0)
   W1_IP=$(get_iface_ip wlan1)
   S0="0.0"
   S1="0.0"
   SB="0.0"
+  PUB0=""
+  PUB1=""
+  SAME_ISP="false"
 
   if [ -n "$W0_IP" ]; then
+    PUB0=$(curl -s --interface wlan0 --max-time 3 https://1.1.1.1/cdn-cgi/trace 2>/dev/null | awk -F= '/^ip=/{print $2}')
     BPS0=$(curl -s --interface wlan0 --max-time 8 -w "%{speed_download}" -o /dev/null "$URL" 2>/dev/null)
     S0=$(awk -v b="${BPS0:-0}" 'BEGIN{printf "%.1f", (b*8)/1000000}')
   fi
   if [ -n "$W1_IP" ]; then
+    PUB1=$(curl -s --interface wlan1 --max-time 3 https://1.1.1.1/cdn-cgi/trace 2>/dev/null | awk -F= '/^ip=/{print $2}')
     BPS1=$(curl -s --interface wlan1 --max-time 8 -w "%{speed_download}" -o /dev/null "$URL" 2>/dev/null)
     S1=$(awk -v b="${BPS1:-0}" 'BEGIN{printf "%.1f", (b*8)/1000000}')
   fi
+  if [ -n "$PUB0" ] && [ -n "$PUB1" ] && [ "$PUB0" = "$PUB1" ]; then
+    SAME_ISP="true"
+  fi
   if [ -n "$W0_IP" ] && [ -n "$W1_IP" ]; then
-    T0=/data/local/tmp/dw_sp0.tmp
-    T1=/data/local/tmp/dw_sp1.tmp
-    rm -f "$T0" "$T1"
-    (curl -s --interface wlan0 --max-time 8 -w "%{speed_download}" -o /dev/null "$URL" 2>/dev/null > "$T0") &
-    P_A=$!
-    (curl -s --interface wlan1 --max-time 8 -w "%{speed_download}" -o /dev/null "$URL" 2>/dev/null > "$T1") &
-    P_B=$!
-    wait "$P_A" "$P_B" 2>/dev/null
-    B0=$(cat "$T0" 2>/dev/null)
-    B1=$(cat "$T1" 2>/dev/null)
-    rm -f "$T0" "$T1"
-    SB=$(awk -v a="${B0:-0}" -v b="${B1:-0}" 'BEGIN{printf "%.1f", ((a+b)*8)/1000000}')
+    # Multi-stream parallel download (2 streams on wlan0 + 2 streams on wlan1 simultaneously)
+    T0A=/data/local/tmp/dw_sp0a.tmp
+    T0B=/data/local/tmp/dw_sp0b.tmp
+    T1A=/data/local/tmp/dw_sp1a.tmp
+    T1B=/data/local/tmp/dw_sp1b.tmp
+    rm -f "$T0A" "$T0B" "$T1A" "$T1B"
+    (curl -s --interface wlan0 --max-time 8 -w "%{speed_download}" -o /dev/null "$URL_HALF" 2>/dev/null > "$T0A") &
+    P1=$!
+    (curl -s --interface wlan0 --max-time 8 -w "%{speed_download}" -o /dev/null "$URL_HALF" 2>/dev/null > "$T0B") &
+    P2=$!
+    (curl -s --interface wlan1 --max-time 8 -w "%{speed_download}" -o /dev/null "$URL_HALF" 2>/dev/null > "$T1A") &
+    P3=$!
+    (curl -s --interface wlan1 --max-time 8 -w "%{speed_download}" -o /dev/null "$URL_HALF" 2>/dev/null > "$T1B") &
+    P4=$!
+    wait "$P1" "$P2" "$P3" "$P4" 2>/dev/null
+    B0A=$(cat "$T0A" 2>/dev/null); B0B=$(cat "$T0B" 2>/dev/null)
+    B1A=$(cat "$T1A" 2>/dev/null); B1B=$(cat "$T1B" 2>/dev/null)
+    rm -f "$T0A" "$T0B" "$T1A" "$T1B"
+    SB=$(awk -v a="${B0A:-0}" -v b="${B0B:-0}" -v c="${B1A:-0}" -v d="${B1B:-0}" 'BEGIN{printf "%.1f", ((a+b+c+d)*8)/1000000}')
   fi
 
-  printf '{"wlan0Mbps":"%s","wlan1Mbps":"%s","combinedMbps":"%s"}\n' "$S0" "$S1" "$SB"
+  printf '{"wlan0Mbps":"%s","wlan1Mbps":"%s","combinedMbps":"%s","sameIsp":%s,"pub0":"%s","pub1":"%s"}\n' \
+    "$S0" "$S1" "$SB" "$SAME_ISP" "$(json_escape "$PUB0")" "$(json_escape "$PUB1")"
 }
 
 resolve_app_file() {
@@ -576,7 +599,6 @@ apps_set() {
   ensure_default_apps
   TYPE="$1"
   CSV="$2"
-  # Backwards compatibility if called as apps-set "<csv>"
   if [ "$TYPE" != "game" ] && [ "$TYPE" != "download" ] && [ "$TYPE" != "dl" ]; then
     CSV="$TYPE"
     TYPE="game"
@@ -610,10 +632,11 @@ case "$ACTION" in
   route)
     if [ "$ARG1" = "clear" ]; then route_clear; else route_apply "$ARG1"; fi
     ;;
+  game-fallback) game_fallback_wlan0 ;;
   ping) ping_both_json ;;
   speedtest) speedtest_json ;;
   apps-get) apps_get_json "$ARG1" ;;
   apps-set) apps_set "$ARG1" "$ARG2" ;;
   autoboot) set_autoboot "$ARG1" ;;
-  *) echo "Usage: dualwifi-ctl.sh status|scan|connect|start|stop|route|ping|speedtest|apps-get [game|download]|apps-set [game|download] <csv>|autoboot" ;;
+  *) echo "Usage: dualwifi-ctl.sh status|scan|connect|start|stop|route|game-fallback|ping|speedtest|apps-get [game|download]|apps-set [game|download] <csv>|autoboot" ;;
 esac

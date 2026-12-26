@@ -249,7 +249,7 @@
   <div class="topbar">
     <div class="brand">
       <div class="title">Dual Wi-Fi</div>
-      <div class="ver">v2.3</div>
+      <div class="ver">v2.4</div>
     </div>
     <div class="top-actions">
       <div id="hdrPill" class="pill">READY</div>
@@ -365,6 +365,7 @@
       <button class="btn sec" onclick="runPing()" data-i18n="btnPing">Tes Ping</button>
       <button id="spBtn" class="btn" onclick="runSpeedTest()" data-i18n="btnSpeed">Tes Kecepatan</button>
     </div>
+    <div id="spNote" class="hint" style="margin-top:6px;display:none;"></div>
   </div>
 
   <div class="card">
@@ -427,7 +428,7 @@
 
       <div id="paneAbout">
         <div class="credit-hero">
-          <div class="credit-title">Dual Wi-Fi Acceleration v2.3</div>
+          <div class="credit-title">Dual Wi-Fi Acceleration v2.4</div>
           <div class="credit-author">Created by Zico Risky Alfiansyah</div>
           <div class="credit-meta" data-i18n="creditDesc">
             Engine Direct Dual-STA Open Source untuk Android Root (Magisk / KernelSU / SukiSU / BakaSU / APatch)
@@ -437,11 +438,15 @@
           <div class="kv"><span data-i18n="kvCreator">Pembuat / Kredit</span><b>Zico Risky Alfiansyah</b></div>
           <div class="kv"><span data-i18n="kvDevice">Perangkat</span><b id="abDevice">--</b></div>
           <div class="kv"><span data-i18n="kvSystem">Sistem</span><b id="abSys">--</b></div>
-          <div class="kv"><span data-i18n="kvEngine">Engine</span><b>Direct Dual-STA + CONNMARK</b></div>
+          <div class="kv"><span data-i18n="kvEngine">Engine</span><b>Direct Dual-STA + Anti-Drop</b></div>
           <div class="kv"><span data-i18n="kvLicense">Lisensi</span><b>MIT Open Source</b></div>
         </div>
-        <p data-i18n="aboutNote">
-          Bebas digunakan dan dibagikan untuk umum di GitHub dengan tetap mencantumkan kredit pembuat: Zico Risky Alfiansyah.
+        <div class="btn-row" style="margin-bottom:8px;">
+          <button class="btn" style="background:#25d366;color:#041a0d;" onclick="openWhatsApp()" data-i18n="btnWa">Feedback WhatsApp</button>
+          <button class="btn sec" onclick="openGitHub()">GitHub Repo</button>
+        </div>
+        <p style="font-size:10.5px;margin-bottom:8px;" data-i18n="waHint">
+          Punya saran, laporan bug, atau request fitur? Hubungi langsung via WhatsApp: 0822-2360-1100.
         </p>
       </div>
 
@@ -465,8 +470,12 @@
       mSmart: 'Smart Dual', mSmartSub: 'Game + DL',
       mSpeed: 'Speed 2×', mSpeedSub: 'Semua 50/50',
       mFail: 'Failover', mFailSub: 'Anti-Putus',
-      profGame: 'Game → Wi-Fi 2', profGameSub: 'Ping rendah khusus 5 GHz',
+      profGame: 'Game → Dual Anti-Putus', profGameSub: 'Ping rendah 5 GHz + cadangan wlan0',
       profDl: 'Download → 2×', profDlSub: 'Gabung Wi-Fi 1 + Wi-Fi 2',
+      btnWa: 'Feedback WhatsApp',
+      waHint: 'Punya saran, laporan bug, atau request fitur? Hubungi langsung via WhatsApp: 0822-2360-1100.',
+      sameIspNote: 'Info: Wi-Fi 1 & Wi-Fi 2 memakai ISP/router yang sama (IP publik sama), sehingga total speed dibatasi bandwidth ISP tersebut. Gunakan 2 ISP berbeda (mis. Wi-Fi rumah + Hotspot 4G/5G) agar kecepatan terjumlah penuh 2×.',
+      diffIspNote: '2 ISP berbeda terdeteksi! Download paralel menggabungkan bandwidth penuh Wi-Fi 1 + Wi-Fi 2.',
       diagHdr: 'Diagnostik & Kecepatan',
       dual2x: 'DUAL 2×',
       btnPing: 'Tes Ping',
@@ -521,8 +530,12 @@
       mSmart: 'Smart Dual', mSmartSub: 'Game + DL',
       mSpeed: 'Speed 2×', mSpeedSub: 'All 50/50',
       mFail: 'Failover', mFailSub: 'Anti-Drop',
-      profGame: 'Game → Wi-Fi 2', profGameSub: 'Low-ping dedicated 5 GHz',
+      profGame: 'Game → Dual Anti-Drop', profGameSub: 'Low-ping 5 GHz + wlan0 backup',
       profDl: 'Download → 2×', profDlSub: 'Combine Wi-Fi 1 + Wi-Fi 2',
+      btnWa: 'WhatsApp Feedback',
+      waHint: 'Have feedback, bug reports, or feature requests? Contact via WhatsApp: +62 822-2360-1100.',
+      sameIspNote: 'Note: Wi-Fi 1 & Wi-Fi 2 share the same upstream router/ISP (identical public IP), so combined speed is capped by that ISP. Use 2 distinct ISPs (e.g. Home Wi-Fi + 4G/5G Hotspot) for full 2× speed stacking.',
+      diffIspNote: '2 separate ISPs detected! Multi-stream downloads aggregate full Wi-Fi 1 + Wi-Fi 2 bandwidth.',
       diagHdr: 'Diagnostics & Speedtest',
       dual2x: 'DUAL 2×',
       btnPing: 'Ping Test',
@@ -573,7 +586,12 @@
 
   const CHANGELOG = {
     id: [
-      { v: 'v2.3', tag: 'Terbaru', items: [
+      { v: 'v2.4', tag: 'Terbaru', items: [
+        'Gaming Anti-Putus Watchdog (10 dtk): otomatis alihkan game ke wlan0 jika wlan1 putus lalu sambung ulang otomatis',
+        'Multi-Stream Dual Speedtest (4 stream paralel: 2× wlan0 + 2× wlan1) + deteksi otomatis 1 ISP vs 2 ISP',
+        'Tombol Feedback WhatsApp langsung (0822-2360-1100) & link GitHub Repo di menu About'
+      ]},
+      { v: 'v2.3', tag: 'UI', items: [
         'Tampilan baru lebih compact & modern (OLED Bento UI)',
         'Dukungan 2 bahasa instan: Bahasa Indonesia & English (ID/EN)',
         'Profil Aplikasi Ganda: Game → Wi-Fi 2 & Download → Dual 2× aktif bersamaan',
@@ -595,7 +613,12 @@
       ]}
     ],
     en: [
-      { v: 'v2.3', tag: 'Latest', items: [
+      { v: 'v2.4', tag: 'Latest', items: [
+        'Anti-Drop Gaming Watchdog (10s): instantly fails over games to wlan0 if wlan1 drops & auto-reconnects',
+        'Multi-Stream Dual Speedtest (4 parallel streams: 2× wlan0 + 2× wlan1) + Same-ISP auto-detector',
+        'Direct WhatsApp Feedback button (+62 822-2360-1100) & GitHub Repo link in About modal'
+      ]},
+      { v: 'v2.3', tag: 'UI', items: [
         'Redesigned compact & modern OLED Bento UI',
         'Instant bilingual switcher: Bahasa Indonesia & English (ID/EN)',
         'Dual Per-App Profiles: Game → Wi-Fi 2 & Download → Dual 2× simultaneously',
@@ -794,6 +817,12 @@
     document.getElementById('sp1').innerText = r.wlan1Mbps + ' M';
     document.getElementById('spDual').innerText = r.combinedMbps + ' M';
     document.getElementById('spStatus').innerText = t('speedDone');
+    const note = document.getElementById('spNote');
+    if (r.pub0 && r.pub1) {
+      note.style.display = 'block';
+      note.style.color = r.sameIsp ? '#ff9f0a' : '#30d158';
+      note.innerText = r.sameIsp ? t('sameIspNote') : t('diffIspNote');
+    }
     const btn = document.getElementById('spBtn');
     btn.innerText = t('btnSpeed'); btn.disabled = false;
   };
@@ -890,6 +919,14 @@
     setTimeout(refreshStatus, 400);
   }
 
+  function openWhatsApp() {
+    const url = 'https://wa.me/6282223601100?text=' + encodeURIComponent('Halo Zico, feedback Dual Wi-Fi Acceleration v2.4: ');
+    if (hasBridge()) DualWifiBridge.openUrl(url);
+  }
+  function openGitHub() {
+    const url = 'https://github.com/zickalf/Dual-WiFi-Acceleration';
+    if (hasBridge()) DualWifiBridge.openUrl(url);
+  }
   function openAbout(tab) {
     switchAboutTab(tab || 'about');
     document.getElementById('aboutModal').classList.add('open');
