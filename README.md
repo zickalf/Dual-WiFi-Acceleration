@@ -1,6 +1,6 @@
-# Dual Wi-Fi Acceleration (Direct Dual-STA) v2.4
+# Dual Wi-Fi Acceleration (Direct Dual-STA) v2.4.1
 
-[![Release](https://img.shields.io/badge/Version-v2.4-0a84ff?style=for-the-badge)](https://github.com/zickalf/Dual-WiFi-Acceleration/releases)
+[![Release](https://img.shields.io/badge/Version-v2.4.1-0a84ff?style=for-the-badge)](https://github.com/zickalf/Dual-WiFi-Acceleration/releases)
 [![License](https://img.shields.io/badge/License-MIT-30d158?style=for-the-badge)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-12--17%20Root-bf5af2?style=for-the-badge)](#persyaratan--requirements)
 [![WhatsApp Feedback](https://img.shields.io/badge/Feedback-WhatsApp%200822--2360--1100-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://wa.me/6282223601100?text=Halo%20Zico%2C%20feedback%20Dual%20Wi-Fi%20Acceleration%20v2.4%3A%20)
@@ -50,7 +50,7 @@
 
 ## Cara Install / Installation
 
-1. Download **`DualWiFi-Acceleration-v2.4-Module.zip`** dari halaman [**GitHub Releases**](https://github.com/zickalf/Dual-WiFi-Acceleration/releases) atau folder [`dist/`](dist/).
+1. Download **`DualWiFi-Acceleration-v2.4.1-Module.zip`** dari halaman [**GitHub Releases**](https://github.com/zickalf/Dual-WiFi-Acceleration/releases) atau folder [`dist/`](dist/).
 2. Flash melalui **KernelSU / SukiSU / BakaSU / Magisk / APatch Manager**, lalu **Reboot**.
 3. Buka aplikasi **Dual Wi-Fi**, izinkan akses **Root**, tekan **Scan Wi-Fi ke-2**, pilih jaringan beda band, masukkan password, lalu tekan **Simpan & Konek**.
 4. *(Opsional)* Tambahkan tile **Dual Wi-Fi** di Quick Settings / Control Center untuk toggle 1-tap.
@@ -63,6 +63,10 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 ---
 
 ## Changelog
+
+### v2.4.1
+- **Auto Primary/Secondary Interface (`wlan0 ↔ wlan1`):** Mendeteksi otomatis interface mana yang dipakai Android (`ROLE_CLIENT_PRIMARY`) dan memakai interface satunya untuk Wi-Fi ke-2 — anti bentrok saat reboot/toggle Wi-Fi.
+- Perbaikan bug count JSON saat Wi-Fi ke-2 standby & label interface hardware live di UI.
 
 ### v2.4
 - **Gaming Anti-Putus Watchdog (10s):** Otomatis fallback game ke `wlan0` jika `wlan1` putus agar match tidak disconnect, lalu reconnect otomatis.

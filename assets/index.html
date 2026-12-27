@@ -249,7 +249,7 @@
   <div class="topbar">
     <div class="brand">
       <div class="title">Dual Wi-Fi</div>
-      <div class="ver">v2.4</div>
+      <div class="ver">v2.4.1</div>
     </div>
     <div class="top-actions">
       <div id="hdrPill" class="pill">READY</div>
@@ -278,7 +278,7 @@
   <div class="grid2">
     <div id="cardW0" class="iface">
       <div class="iface-top">
-        <span class="iface-lbl">Wi-Fi 1 • wlan0</span>
+        <span id="w0Tag" class="iface-lbl">Wi-Fi 1 • wlan0</span>
         <span id="w0Band" class="band">--</span>
       </div>
       <div id="w0Ssid" class="ssid">--</div>
@@ -291,7 +291,7 @@
     </div>
     <div id="cardW1" class="iface">
       <div class="iface-top">
-        <span class="iface-lbl">Wi-Fi 2 • wlan1</span>
+        <span id="w1Tag" class="iface-lbl">Wi-Fi 2 • wlan1</span>
         <span id="w1Band" class="band b5">--</span>
       </div>
       <div id="w1Ssid" class="ssid">Standby</div>
@@ -428,7 +428,7 @@
 
       <div id="paneAbout">
         <div class="credit-hero">
-          <div class="credit-title">Dual Wi-Fi Acceleration v2.4</div>
+          <div class="credit-title">Dual Wi-Fi Acceleration v2.4.1</div>
           <div class="credit-author">Created by Zico Risky Alfiansyah</div>
           <div class="credit-meta" data-i18n="creditDesc">
             Engine Direct Dual-STA Open Source untuk Android Root (Magisk / KernelSU / SukiSU / BakaSU / APatch)
@@ -586,7 +586,11 @@
 
   const CHANGELOG = {
     id: [
-      { v: 'v2.4', tag: 'Terbaru', items: [
+      { v: 'v2.4.1', tag: 'Terbaru', items: [
+        'Auto-deteksi interface utama & sekunder (wlan0 ↔ wlan1) agar anti bentrok saat Android menukar interface setelah reboot',
+        'Perbaikan bug angka JSON saat Wi-Fi ke-2 belum tersambung & label interface dinamis di UI'
+      ]},
+      { v: 'v2.4', tag: 'Stabil', items: [
         'Gaming Anti-Putus Watchdog (10 dtk): otomatis alihkan game ke wlan0 jika wlan1 putus lalu sambung ulang otomatis',
         'Multi-Stream Dual Speedtest (4 stream paralel: 2× wlan0 + 2× wlan1) + deteksi otomatis 1 ISP vs 2 ISP',
         'Tombol Feedback WhatsApp langsung (0822-2360-1100) & link GitHub Repo di menu About'
@@ -613,7 +617,11 @@
       ]}
     ],
     en: [
-      { v: 'v2.4', tag: 'Latest', items: [
+      { v: 'v2.4.1', tag: 'Latest', items: [
+        'Auto-detects primary vs secondary Wi-Fi interface (wlan0 ↔ wlan1) to prevent collisions when Android swaps interfaces after reboot',
+        'Fixed empty-count JSON edge case & added live hardware interface labels on both cards'
+      ]},
+      { v: 'v2.4', tag: 'Stable', items: [
         'Anti-Drop Gaming Watchdog (10s): instantly fails over games to wlan0 if wlan1 drops & auto-reconnects',
         'Multi-Stream Dual Speedtest (4 parallel streams: 2× wlan0 + 2× wlan1) + Same-ISP auto-detector',
         'Direct WhatsApp Feedback button (+62 822-2360-1100) & GitHub Repo link in About modal'
@@ -694,6 +702,8 @@
     const w0 = s.wlan0 || {};
     const w1 = s.wlan1 || {};
 
+    if (w0.iface) document.getElementById('w0Tag').innerText = 'Wi-Fi 1 • ' + w0.iface;
+    if (w1.iface) document.getElementById('w1Tag').innerText = 'Wi-Fi 2 • ' + w1.iface;
     document.getElementById('w0Ssid').innerText = w0.ssid || (w0.ip ? 'Connected' : t('notConn'));
     document.getElementById('w0Band').innerText = (w0.band || '--').replace(' GHz', 'G');
     document.getElementById('w0Ip').innerText = w0.ip || '--';

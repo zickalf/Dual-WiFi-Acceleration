@@ -1,7 +1,7 @@
 #!/system/bin/sh
-# Dual Wi-Fi Acceleration Control Engine v2.4
+# Dual Wi-Fi Acceleration Control Engine v2.4.1
 # Created by Zico Risky Alfiansyah (https://github.com/zickalf/Dual-WiFi-Acceleration)
-# Direct Dual-STA (wlan0 + wlan1) + Smart Anti-Drop Gaming + Per-App Download Dual 2x + Global 50/50 LB + Failover + Multi-Stream Speedtest
+# Direct Dual-STA with Auto Primary/Secondary Interface Detection (wlan0 <-> wlan1 swap-safe)
 
 ACTION="$1"
 ARG1="$2"
@@ -11,7 +11,8 @@ ARG4="$5"
 
 MOD=/data/adb/modules/dual_wifi_plato
 WPACTRL="app_process64 / com.antigravity.dualwifi.WpaCtrl"
-WPA_CONF=/data/local/tmp/wpa_wlan1.conf
+WPA_CONF=/data/local/tmp/wpa_dual_sec.conf
+SEC_IF_FILE=/data/local/tmp/dualwifi_sec_iface.txt
 SAVED_CONF="$MOD/wlan1_saved.conf"
 GAME_APPS_FILE="$MOD/gaming_apps.list"
 DL_APPS_FILE="$MOD/download_apps.list"
@@ -42,7 +43,26 @@ done
 # Auto-detect wpa socket dir
 SOCK_DIR="/data/vendor/wifi/wpa/sockets"
 [ -d "$SOCK_DIR" ] || SOCK_DIR="/data/misc/wifi/sockets"
-SOCK="$SOCK_DIR/wlan1"
+
+# Dynamically detect Android's primary Wi-Fi interface vs secondary Dual-STA interface
+# (Prevents collision when AOSP/MediaTek assigns ROLE_CLIENT_PRIMARY to wlan1 after reboot)
+detect_ifaces() {
+  PRI=$(cmd wifi status 2>/dev/null | awk '/ROLE_CLIENT_PRIMARY/{for(i=1;i<=NF;i++) if($i ~ /^iface=/){sub(/^iface=/,"",$i); sub(/[^a-zA-Z0-9_].*/,"",$i); print $i; exit}}')
+  if [ -z "$PRI" ]; then
+    if ip route show table wlan1 2>/dev/null | grep -q "default via"; then
+      PRI="wlan1"
+    else
+      PRI="wlan0"
+    fi
+  fi
+  if [ "$PRI" = "wlan1" ]; then
+    SEC_IF="wlan0"
+  else
+    PRI="wlan0"
+    SEC_IF="wlan1"
+  fi
+  SOCK="$SOCK_DIR/$SEC_IF"
+}
 
 json_escape() {
   printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n\r' '  '
@@ -64,13 +84,13 @@ get_iface_stat() {
   cat "/sys/class/net/$1/statistics/$2" 2>/dev/null || echo "0"
 }
 
-wpa1_cmd() {
+wpa_sec_cmd() {
   [ -S "$SOCK" ] || return 1
   CLASSPATH="$MOD/bin/wpactrl.dex" $WPACTRL "$SOCK" "$@" 2>/dev/null
 }
 
-is_wpa1_running() {
-  pgrep -f "wpa_wlan1.conf" >/dev/null 2>&1
+is_wpa_sec_running() {
+  pgrep -f "wpa_dual_sec.conf|wpa_wlan1.conf" >/dev/null 2>&1
 }
 
 ensure_default_apps() {
@@ -99,18 +119,19 @@ EOF
   fi
 }
 
-ensure_wlan1_iface() {
-  if ! ip link show wlan1 >/dev/null 2>&1; then
+ensure_sec_iface() {
+  if ! ip link show "$SEC_IF" >/dev/null 2>&1; then
     if command -v iw >/dev/null 2>&1; then
-      PHY=$(iw dev wlan0 info 2>/dev/null | awk '/wiphy/{print "phy"$2}' | head -n 1)
+      PHY=$(iw dev "$PRI" info 2>/dev/null | awk '/wiphy/{print "phy"$2}' | head -n 1)
       [ -z "$PHY" ] && PHY="phy0"
-      iw phy "$PHY" interface add wlan1 type managed 2>/dev/null || true
+      iw phy "$PHY" interface add "$SEC_IF" type managed 2>/dev/null || true
     fi
   fi
-  ip link show wlan1 >/dev/null 2>&1
+  ip link show "$SEC_IF" >/dev/null 2>&1
 }
 
-connect_wlan1() {
+connect_sec() {
+  detect_ifaces
   SSID="$1"
   SEC="${2:-wpa2}"
   PASS="$3"
@@ -128,8 +149,8 @@ connect_wlan1() {
     return 1
   fi
 
-  if ! ensure_wlan1_iface; then
-    MSG="Interface wlan1 tidak tersedia di kernel/driver perangkat ini"
+  if ! ensure_sec_iface; then
+    MSG="Interface $SEC_IF tidak tersedia di kernel/driver perangkat ini"
     echo "$MSG" > "$ERRFILE"
     echo "ERR: $MSG"
     return 1
@@ -142,8 +163,11 @@ PASS='$(sh_escape "$PASS")'
 EOF
   chmod 600 "$SAVED_CONF"
   echo "$MODE" > "$MODEFILE"
+  echo "$SEC_IF" > "$SEC_IF_FILE"
 
-  pkill -f "udhcpc.*wlan1" 2>/dev/null || true
+  # Stop only our secondary supplicant & udhcpc — NEVER touch primary Android Wi-Fi
+  pkill -f "udhcpc.*$SEC_IF" 2>/dev/null || true
+  pkill -f "wpa_dual_sec.conf" 2>/dev/null || true
   pkill -f "wpa_wlan1.conf" 2>/dev/null || true
   pkill -f "MultiInternetDaemon" 2>/dev/null || true
   rm -f "$SOCK" "$DHCP_INFO"
@@ -198,38 +222,38 @@ EOF
   fi
   chmod 644 "$WPA_CONF"
 
-  ip link set wlan1 up 2>/dev/null
-  nohup "$WPA_BIN" -i wlan1 -D nl80211 -c "$WPA_CONF" >/dev/null 2>&1 </dev/null &
+  ip link set "$SEC_IF" up 2>/dev/null
+  nohup "$WPA_BIN" -i "$SEC_IF" -D nl80211 -c "$WPA_CONF" >/dev/null 2>&1 </dev/null &
 
   for _i in 1 2 3 4 5 6 7 8; do
     [ -S "$SOCK" ] && break
     sleep 0.5
   done
   if [ ! -S "$SOCK" ]; then
-    MSG="wpa_supplicant wlan1 gagal membuat socket"
+    MSG="wpa_supplicant $SEC_IF gagal membuat socket"
     echo "$MSG" > "$ERRFILE"
     echo "ERR: $MSG"
     return 1
   fi
 
-  wpa1_cmd "ENABLE_NETWORK 0" "SELECT_NETWORK 0" "RECONNECT" >/dev/null 2>&1
+  wpa_sec_cmd "ENABLE_NETWORK 0" "SELECT_NETWORK 0" "RECONNECT" >/dev/null 2>&1
 
   ASSOC=0
   for _i in 1 2 3 4 5 6 7 8 9 10 11 12; do
-    if ip link show wlan1 2>/dev/null | grep -q "LOWER_UP"; then
+    if ip link show "$SEC_IF" 2>/dev/null | grep -q "LOWER_UP"; then
       ASSOC=1
       break
     fi
     sleep 1
   done
   if [ "$ASSOC" -eq 0 ]; then
-    MSG="Gagal konek ke $SSID (cek sandi / sinyal / beda band)"
+    MSG="Gagal konek ke $SSID via $SEC_IF (cek sandi / sinyal / beda band)"
     echo "$MSG" > "$ERRFILE"
     echo "ERR: $MSG"
     return 1
   fi
 
-  cat << 'EOF' > /data/local/tmp/udhcpc_wlan1.sh
+  cat << 'EOF' > /data/local/tmp/udhcpc_sec.sh
 #!/system/bin/sh
 case "$1" in
   bound|renew)
@@ -243,16 +267,16 @@ case "$1" in
     ip rule del pref 10499 2>/dev/null || true
     ip rule add pref 10498 oif "$interface" lookup 1066 2>/dev/null || true
     ip rule add pref 10499 from "$ip" lookup 1066 2>/dev/null || true
-    echo "ip=$ip gw=$router mask=$mask dns=$dns" > /data/local/tmp/wlan1_dhcp.info
+    echo "iface=$interface ip=$ip gw=$router mask=$mask dns=$dns" > /data/local/tmp/wlan1_dhcp.info
     ;;
 esac
 EOF
-  chmod 755 /data/local/tmp/udhcpc_wlan1.sh
-  "$BB" udhcpc -i wlan1 -b -t 6 -s /data/local/tmp/udhcpc_wlan1.sh >/dev/null 2>&1
+  chmod 755 /data/local/tmp/udhcpc_sec.sh
+  "$BB" udhcpc -i "$SEC_IF" -b -t 6 -s /data/local/tmp/udhcpc_sec.sh >/dev/null 2>&1
 
-  W1_IP=$(get_iface_ip wlan1)
-  if [ -z "$W1_IP" ]; then
-    MSG="Terhubung ke $SSID tapi gagal dapat IP DHCP"
+  SEC_IP=$(get_iface_ip "$SEC_IF")
+  if [ -z "$SEC_IP" ]; then
+    MSG="Terhubung ke $SSID tapi gagal dapat IP DHCP ($SEC_IF)"
     echo "$MSG" > "$ERRFILE"
     echo "ERR: $MSG"
     return 1
@@ -260,20 +284,25 @@ EOF
 
   route_apply "$MODE" >/dev/null 2>&1
   rm -f "$ERRFILE"
-  echo "OK: wlan1 tersambung ke $SSID ($W1_IP)"
+  echo "OK: $SEC_IF tersambung ke $SSID ($SEC_IP)"
 }
 
-disconnect_wlan1() {
+disconnect_sec() {
+  detect_ifaces
   route_clear
-  pkill -f "udhcpc.*wlan1" 2>/dev/null || true
+  pkill -f "udhcpc.*$SEC_IF" 2>/dev/null || true
+  pkill -f "wpa_dual_sec.conf" 2>/dev/null || true
   pkill -f "wpa_wlan1.conf" 2>/dev/null || true
   pkill -f "MultiInternetDaemon" 2>/dev/null || true
-  rm -f "$SOCK" "$DHCP_INFO" "$ERRFILE"
+  rm -f "$SOCK" "$DHCP_INFO" "$ERRFILE" "$SEC_IF_FILE"
   ip rule del pref 10498 2>/dev/null || true
   ip rule del pref 10499 2>/dev/null || true
   ip route flush table 1066 2>/dev/null || true
-  ip addr flush dev wlan1 2>/dev/null || true
-  ip link set wlan1 down 2>/dev/null || true
+  # Only flush/down SEC_IF (guaranteed != Android's PRI interface!)
+  if [ "$SEC_IF" != "$PRI" ]; then
+    ip addr flush dev "$SEC_IF" 2>/dev/null || true
+    ip link set "$SEC_IF" down 2>/dev/null || true
+  fi
   echo "stopped"
 }
 
@@ -286,13 +315,13 @@ route_clear() {
   iptables -t mangle -X DW_LB 2>/dev/null || true
   iptables -t mangle -F DW_LB_MARK 2>/dev/null || true
   iptables -t mangle -X DW_LB_MARK 2>/dev/null || true
+  iptables -t nat -D POSTROUTING -o wlan0 -j MASQUERADE 2>/dev/null || true
   iptables -t nat -D POSTROUTING -o wlan1 -j MASQUERADE 2>/dev/null || true
 }
 
-game_fallback_wlan0() {
-  # Instant anti-putus protection: if wlan1 drops or lags severely, release pref 10500 so games switch to wlan0 immediately
+game_fallback_pri() {
   while ip rule del pref 10500 2>/dev/null; do :; done
-  echo "fallback_wlan0"
+  echo "fallback_primary"
 }
 
 setup_lb_chain_header() {
@@ -310,22 +339,22 @@ setup_lb_chain_header() {
 }
 
 route_apply() {
+  detect_ifaces
   MODE="${1:-gaming}"
   [ "$MODE" = "speed" ] && MODE="ecmp"
   echo "$MODE" > "$MODEFILE"
   route_clear
   ensure_default_apps
-  W1_IP=$(get_iface_ip wlan1)
+  SEC_IP=$(get_iface_ip "$SEC_IF")
 
-  if [ -z "$W1_IP" ]; then
-    echo "wlan1 standby"
+  if [ -z "$SEC_IP" ]; then
+    echo "$SEC_IF standby"
     return 0
   fi
 
-  iptables -t nat -C POSTROUTING -o wlan1 -j MASQUERADE 2>/dev/null || \
-    iptables -t nat -A POSTROUTING -o wlan1 -j MASQUERADE 2>/dev/null
+  iptables -t nat -C POSTROUTING -o "$SEC_IF" -j MASQUERADE 2>/dev/null || \
+    iptables -t nat -A POSTROUTING -o "$SEC_IF" -j MASQUERADE 2>/dev/null
 
-  # Universal anti-putus fallback right below wlan0 (31000) and above unreachable (32000)
   ip rule add pref 31500 lookup 1066 2>/dev/null || true
 
   case "$MODE" in
@@ -341,7 +370,6 @@ route_apply() {
         fi
       done < "$GAME_APPS_FILE"
 
-      # Per-App Download -> Dual Wi-Fi 2x (50/50 CONNMARK) simultaneously with Gaming!
       DL_COUNT=0
       setup_lb_chain_header
       while IFS= read -r pkg; do
@@ -362,31 +390,32 @@ route_apply() {
         iptables -t mangle -F DW_LB 2>/dev/null; iptables -t mangle -X DW_LB 2>/dev/null
         iptables -t mangle -F DW_LB_MARK 2>/dev/null; iptables -t mangle -X DW_LB_MARK 2>/dev/null
       fi
-      echo "Applied smart dual ($G_COUNT game -> wlan1 + anti-drop, $DL_COUNT download -> 2x dual + failover)"
+      echo "Applied smart dual ($G_COUNT game -> $SEC_IF + anti-drop, $DL_COUNT download -> 2x dual + failover)"
       ;;
     ecmp)
       setup_lb_chain_header
       iptables -t mangle -A DW_LB -j DW_LB_MARK
       iptables -t mangle -A OUTPUT -j DW_LB
       ip rule add pref 10501 fwmark 0x01000000/0x01000000 lookup 1066 2>/dev/null
-      echo "Applied global CONNMARK 50/50 Load Balance (all apps -> wlan0 + wlan1)"
+      echo "Applied global CONNMARK 50/50 Load Balance ($PRI + $SEC_IF)"
       ;;
     failover)
-      echo "Applied Anti-Putus Failover (pref 31500 -> wlan1)"
+      echo "Applied Anti-Putus Failover (pref 31500 -> $SEC_IF)"
       ;;
   esac
 }
 
 get_wifi_info_json() {
+  detect_ifaces
   ensure_default_apps
-  W0_IP=$(get_iface_ip wlan0)
-  W1_IP=$(get_iface_ip wlan1)
-  W0_UP=$(cat /sys/class/net/wlan0/operstate 2>/dev/null || echo "down")
-  W1_UP=$(cat /sys/class/net/wlan1/operstate 2>/dev/null || echo "down")
-  W0_RX=$(get_iface_stat wlan0 rx_bytes)
-  W0_TX=$(get_iface_stat wlan0 tx_bytes)
-  W1_RX=$(get_iface_stat wlan1 rx_bytes)
-  W1_TX=$(get_iface_stat wlan1 tx_bytes)
+  W0_IP=$(get_iface_ip "$PRI")
+  W1_IP=$(get_iface_ip "$SEC_IF")
+  W0_UP=$(cat "/sys/class/net/$PRI/operstate" 2>/dev/null || echo "down")
+  W1_UP=$(cat "/sys/class/net/$SEC_IF/operstate" 2>/dev/null || echo "down")
+  W0_RX=$(get_iface_stat "$PRI" rx_bytes)
+  W0_TX=$(get_iface_stat "$PRI" tx_bytes)
+  W1_RX=$(get_iface_stat "$SEC_IF" rx_bytes)
+  W1_TX=$(get_iface_stat "$SEC_IF" tx_bytes)
 
   WSTAT=$(cmd wifi status 2>/dev/null)
   W0_SSID=$(echo "$WSTAT" | grep -m1 "Wifi is connected to" | sed 's/.*Wifi is connected to "\(.*\)"/\1/')
@@ -403,22 +432,25 @@ get_wifi_info_json() {
   W1_RSSI=""
   W1_SPEED=""
   W1_BAND="--"
-  if [ -S "$SOCK" ]; then
-    W1_ST=$(wpa1_cmd "STATUS" "SIGNAL_POLL")
+  if [ -S "$SOCK" ] && is_wpa_sec_running; then
+    W1_ST=$(wpa_sec_cmd "STATUS" "SIGNAL_POLL")
     W1_SSID=$(echo "$W1_ST" | grep -m1 "^ssid=" | cut -d= -f2-)
     W1_FREQ=$(echo "$W1_ST" | grep -m1 "^freq=" | cut -d= -f2-)
     [ -z "$W1_FREQ" ] && W1_FREQ=$(echo "$W1_ST" | grep -m1 "^FREQUENCY=" | cut -d= -f2-)
     W1_RSSI=$(echo "$W1_ST" | grep -m1 "^RSSI=" | cut -d= -f2-)
     W1_SPEED=$(echo "$W1_ST" | grep -m1 "^LINKSPEED=" | cut -d= -f2-)
-    if [ -n "$W1_FREQ" ]; then
+    if [ -n "$W1_FREQ" ] && [ "$W1_FREQ" -gt 0 ] 2>/dev/null; then
       if [ "$W1_FREQ" -ge 4900 ] 2>/dev/null; then W1_BAND="5 GHz"; else W1_BAND="2.4 GHz"; fi
     fi
   fi
 
   RULES=$(ip rule show 2>/dev/null)
-  GAMING_COUNT=$(echo "$RULES" | grep -c "^10500:" 2>/dev/null || echo 0)
-  DL_COUNT=$(iptables -t mangle -S DW_LB 2>/dev/null | grep -c "uid-owner" 2>/dev/null || echo 0)
-  GLOBAL_LB=$(iptables -t mangle -S DW_LB 2>/dev/null | grep -c "^-A DW_LB -j DW_LB_MARK" 2>/dev/null || echo 0)
+  GAMING_COUNT=$(echo "$RULES" | grep -c "^10500:" 2>/dev/null)
+  [ -z "$GAMING_COUNT" ] && GAMING_COUNT=0
+  DL_COUNT=$(iptables -t mangle -S DW_LB 2>/dev/null | grep -c "uid-owner" 2>/dev/null)
+  [ -z "$DL_COUNT" ] && DL_COUNT=0
+  GLOBAL_LB=$(iptables -t mangle -S DW_LB 2>/dev/null | grep -c "^-A DW_LB -j DW_LB_MARK" 2>/dev/null)
+  [ -z "$GLOBAL_LB" ] && GLOBAL_LB=0
 
   ACTIVE_ROUTE="none"
   if [ "$GLOBAL_LB" -gt 0 ] 2>/dev/null; then
@@ -437,14 +469,14 @@ get_wifi_info_json() {
   [ -f "$AUTOBOOT_FILE" ] && AUTOBOOT="true"
 
   D_RUN="false"
-  if is_wpa1_running; then D_RUN="true"; fi
+  if is_wpa_sec_running; then D_RUN="true"; fi
   SAVED_MODE=$(cat "$MODEFILE" 2>/dev/null)
   [ -z "$SAVED_MODE" ] && SAVED_MODE="gaming"
 
   ERR_TEXT=""
   [ -f "$ERRFILE" ] && ERR_TEXT=$(cat "$ERRFILE" 2>/dev/null)
 
-  printf '{"version":"2.4","multiMode":2,"daemonRunning":%s,"savedMode":"%s","activeRoute":"%s","gamingCount":%s,"downloadCount":%s,"savedSsid":"%s","autoboot":%s,"errorText":"%s","wlan0":{"up":"%s","ip":"%s","ssid":"%s","freq":"%s","band":"%s","rssi":"%s","speed":"%s","rx":%s,"tx":%s},"wlan1":{"up":"%s","ip":"%s","ssid":"%s","freq":"%s","band":"%s","rssi":"%s","speed":"%s","rx":%s,"tx":%s}}\n' \
+  printf '{"version":"2.4.1","multiMode":2,"daemonRunning":%s,"savedMode":"%s","activeRoute":"%s","gamingCount":%s,"downloadCount":%s,"savedSsid":"%s","autoboot":%s,"errorText":"%s","wlan0":{"iface":"%s","up":"%s","ip":"%s","ssid":"%s","freq":"%s","band":"%s","rssi":"%s","speed":"%s","rx":%s,"tx":%s},"wlan1":{"iface":"%s","up":"%s","ip":"%s","ssid":"%s","freq":"%s","band":"%s","rssi":"%s","speed":"%s","rx":%s,"tx":%s}}\n' \
     "$D_RUN" \
     "$(json_escape "$SAVED_MODE")" \
     "$ACTIVE_ROUTE" \
@@ -453,6 +485,7 @@ get_wifi_info_json() {
     "$(json_escape "$SAVED_SSID")" \
     "$AUTOBOOT" \
     "$(json_escape "$ERR_TEXT")" \
+    "$(json_escape "$PRI")" \
     "$(json_escape "$W0_UP")" \
     "$(json_escape "$W0_IP")" \
     "$(json_escape "$W0_SSID")" \
@@ -462,6 +495,7 @@ get_wifi_info_json() {
     "$(json_escape "$W0_SPEED")" \
     "$W0_RX" \
     "$W0_TX" \
+    "$(json_escape "$SEC_IF")" \
     "$(json_escape "$W1_UP")" \
     "$(json_escape "$W1_IP")" \
     "$(json_escape "$W1_SSID")" \
@@ -513,20 +547,22 @@ measure_iface_ping() {
 }
 
 ping_both_json() {
+  detect_ifaces
   P0="--"
   P1="--"
-  W0_IP=$(get_iface_ip wlan0)
-  W1_IP=$(get_iface_ip wlan1)
-  [ -n "$W0_IP" ] && P0=$(measure_iface_ping wlan0)
-  [ -n "$W1_IP" ] && P1=$(measure_iface_ping wlan1)
+  W0_IP=$(get_iface_ip "$PRI")
+  W1_IP=$(get_iface_ip "$SEC_IF")
+  [ -n "$W0_IP" ] && P0=$(measure_iface_ping "$PRI")
+  [ -n "$W1_IP" ] && P1=$(measure_iface_ping "$SEC_IF")
   printf '{"wlan0Ping":"%s","wlan1Ping":"%s"}\n' "$P0" "$P1"
 }
 
 speedtest_json() {
+  detect_ifaces
   URL="https://speed.cloudflare.com/__down?bytes=8000000"
   URL_HALF="https://speed.cloudflare.com/__down?bytes=6000000"
-  W0_IP=$(get_iface_ip wlan0)
-  W1_IP=$(get_iface_ip wlan1)
+  W0_IP=$(get_iface_ip "$PRI")
+  W1_IP=$(get_iface_ip "$SEC_IF")
   S0="0.0"
   S1="0.0"
   SB="0.0"
@@ -535,32 +571,31 @@ speedtest_json() {
   SAME_ISP="false"
 
   if [ -n "$W0_IP" ]; then
-    PUB0=$(curl -s --interface wlan0 --max-time 3 https://1.1.1.1/cdn-cgi/trace 2>/dev/null | awk -F= '/^ip=/{print $2}')
-    BPS0=$(curl -s --interface wlan0 --max-time 8 -w "%{speed_download}" -o /dev/null "$URL" 2>/dev/null)
+    PUB0=$(curl -s --interface "$PRI" --max-time 3 https://1.1.1.1/cdn-cgi/trace 2>/dev/null | awk -F= '/^ip=/{print $2}')
+    BPS0=$(curl -s --interface "$PRI" --max-time 8 -w "%{speed_download}" -o /dev/null "$URL" 2>/dev/null)
     S0=$(awk -v b="${BPS0:-0}" 'BEGIN{printf "%.1f", (b*8)/1000000}')
   fi
   if [ -n "$W1_IP" ]; then
-    PUB1=$(curl -s --interface wlan1 --max-time 3 https://1.1.1.1/cdn-cgi/trace 2>/dev/null | awk -F= '/^ip=/{print $2}')
-    BPS1=$(curl -s --interface wlan1 --max-time 8 -w "%{speed_download}" -o /dev/null "$URL" 2>/dev/null)
+    PUB1=$(curl -s --interface "$SEC_IF" --max-time 3 https://1.1.1.1/cdn-cgi/trace 2>/dev/null | awk -F= '/^ip=/{print $2}')
+    BPS1=$(curl -s --interface "$SEC_IF" --max-time 8 -w "%{speed_download}" -o /dev/null "$URL" 2>/dev/null)
     S1=$(awk -v b="${BPS1:-0}" 'BEGIN{printf "%.1f", (b*8)/1000000}')
   fi
   if [ -n "$PUB0" ] && [ -n "$PUB1" ] && [ "$PUB0" = "$PUB1" ]; then
     SAME_ISP="true"
   fi
   if [ -n "$W0_IP" ] && [ -n "$W1_IP" ]; then
-    # Multi-stream parallel download (2 streams on wlan0 + 2 streams on wlan1 simultaneously)
     T0A=/data/local/tmp/dw_sp0a.tmp
     T0B=/data/local/tmp/dw_sp0b.tmp
     T1A=/data/local/tmp/dw_sp1a.tmp
     T1B=/data/local/tmp/dw_sp1b.tmp
     rm -f "$T0A" "$T0B" "$T1A" "$T1B"
-    (curl -s --interface wlan0 --max-time 8 -w "%{speed_download}" -o /dev/null "$URL_HALF" 2>/dev/null > "$T0A") &
+    (curl -s --interface "$PRI" --max-time 8 -w "%{speed_download}" -o /dev/null "$URL_HALF" 2>/dev/null > "$T0A") &
     P1=$!
-    (curl -s --interface wlan0 --max-time 8 -w "%{speed_download}" -o /dev/null "$URL_HALF" 2>/dev/null > "$T0B") &
+    (curl -s --interface "$PRI" --max-time 8 -w "%{speed_download}" -o /dev/null "$URL_HALF" 2>/dev/null > "$T0B") &
     P2=$!
-    (curl -s --interface wlan1 --max-time 8 -w "%{speed_download}" -o /dev/null "$URL_HALF" 2>/dev/null > "$T1A") &
+    (curl -s --interface "$SEC_IF" --max-time 8 -w "%{speed_download}" -o /dev/null "$URL_HALF" 2>/dev/null > "$T1A") &
     P3=$!
-    (curl -s --interface wlan1 --max-time 8 -w "%{speed_download}" -o /dev/null "$URL_HALF" 2>/dev/null > "$T1B") &
+    (curl -s --interface "$SEC_IF" --max-time 8 -w "%{speed_download}" -o /dev/null "$URL_HALF" 2>/dev/null > "$T1B") &
     P4=$!
     wait "$P1" "$P2" "$P3" "$P4" 2>/dev/null
     B0A=$(cat "$T0A" 2>/dev/null); B0B=$(cat "$T0B" 2>/dev/null)
@@ -596,6 +631,7 @@ apps_get_json() {
 }
 
 apps_set() {
+  detect_ifaces
   ensure_default_apps
   TYPE="$1"
   CSV="$2"
@@ -607,7 +643,7 @@ apps_set() {
   printf '%s\n' "$CSV" | tr ',' '\n' | sed '/^$/d' | sort -u > "$TARGET"
   chmod 644 "$TARGET"
   CUR_MODE=$(cat "$MODEFILE" 2>/dev/null)
-  if [ "$CUR_MODE" = "gaming" ] && [ -n "$(get_iface_ip wlan1)" ]; then
+  if [ "$CUR_MODE" = "gaming" ] && [ -n "$(get_iface_ip "$SEC_IF")" ]; then
     route_apply gaming >/dev/null 2>&1
   fi
   echo "OK"
@@ -626,13 +662,13 @@ set_autoboot() {
 case "$ACTION" in
   status) get_wifi_info_json ;;
   scan) scan_wifi_json ;;
-  connect) connect_wlan1 "$ARG1" "$ARG2" "$ARG3" "$ARG4" ;;
-  start) connect_wlan1 "" "" "" "${ARG1:-gaming}" ;;
-  stop) disconnect_wlan1 ;;
+  connect) connect_sec "$ARG1" "$ARG2" "$ARG3" "$ARG4" ;;
+  start) connect_sec "" "" "" "${ARG1:-gaming}" ;;
+  stop) disconnect_sec ;;
   route)
     if [ "$ARG1" = "clear" ]; then route_clear; else route_apply "$ARG1"; fi
     ;;
-  game-fallback) game_fallback_wlan0 ;;
+  game-fallback) game_fallback_pri ;;
   ping) ping_both_json ;;
   speedtest) speedtest_json ;;
   apps-get) apps_get_json "$ARG1" ;;

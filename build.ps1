@@ -1,7 +1,7 @@
-# Build script for Dual Wi-Fi Acceleration v2.4
+# Build script for Dual Wi-Fi Acceleration v2.4.1
 # Created by Zico Risky Alfiansyah
 param(
-    [string]$Version = "2.4",
+    [string]$Version = "2.4.1",
     [string]$Keystore = "$PSScriptRoot\dualwifi.jks",
     [string]$KeyPass = "android123"
 )

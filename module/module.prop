@@ -1,6 +1,6 @@
 id=dual_wifi_plato
 name=Dual Wi-Fi Acceleration (Direct Dual-STA)
-version=v2.4
-versionCode=24
+version=v2.4.1
+versionCode=25
 author=Zico Risky Alfiansyah
-description=True Dual Wi-Fi (wlan0 + wlan1) with Anti-Drop Dual Gaming, Per-App Download Dual 2x, Multi-Stream Speedtest + Same-ISP Detector, Bilingual ID/EN Compact UI, Quick Settings Tile & WhatsApp Feedback. Created by Zico Risky Alfiansyah.
+description=True Dual Wi-Fi (Auto Primary/Secondary wlan0<->wlan1) with Anti-Drop Gaming, Per-App Download Dual 2x, Multi-Stream Speedtest + Same-ISP Detector, Bilingual ID/EN Compact UI, Quick Settings Tile & WhatsApp Feedback. Created by Zico Risky Alfiansyah.
